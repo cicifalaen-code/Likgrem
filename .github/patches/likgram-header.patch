@@ -1,0 +1,170 @@
+diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-14 16:26:09.152549977 +0700
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-14 20:06:27.655962300 +0700
+@@ -2346,6 +2346,90 @@
+         }
+     }
+ 
++    /* Likgram: iOS-style floating pills header (logo circle | title pill | menu circle) */
++    public boolean likgramPills;
++    private ImageView likgramLogo;
++    private final Paint likPillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final android.graphics.RectF likRect = new android.graphics.RectF();
++
++    public void setupLikgramPills() {
++        if (likgramPills) {
++            return;
++        }
++        likgramPills = true;
++        likgramLogo = new ImageView(getContext());
++        likgramLogo.setScaleType(ImageView.ScaleType.FIT_XY);
++        try {
++            Drawable bg = getContext().getResources().getDrawable(R.drawable.likgram_bg).mutate();
++            Drawable fg = getContext().getResources().getDrawable(R.drawable.likgram_fg).mutate();
++            android.graphics.drawable.LayerDrawable layers = new android.graphics.drawable.LayerDrawable(new Drawable[]{bg, fg});
++            int inset = -dp(44) / 4; // adaptive icon: only the middle 2/3 is visible inside the circle
++            layers.setLayerInset(0, inset, inset, inset, inset);
++            layers.setLayerInset(1, inset, inset, inset, inset);
++            likgramLogo.setImageDrawable(layers);
++        } catch (Throwable ignore) {}
++        likgramLogo.setOutlineProvider(new android.view.ViewOutlineProvider() {
++            @Override
++            public void getOutline(View view, android.graphics.Outline outline) {
++                outline.setOval(0, 0, view.getWidth(), view.getHeight());
++            }
++        });
++        likgramLogo.setClipToOutline(true);
++        addView(likgramLogo, LayoutHelper.createFrame(44, 44, Gravity.BOTTOM | Gravity.LEFT, 12, 0, 0, 6));
++        invalidate();
++    }
++
++    private void drawLikgramPill(Canvas canvas, float l, float t, float r, float b, float a) {
++        final float rad = (b - t) / 2f;
++        for (int i = 4; i >= 1; i--) {
++            likRect.set(l - dpf2(i * 0.8f), t - dpf2(i * 0.4f) + dpf2(1.5f), r + dpf2(i * 0.8f), b + dpf2(i * 0.8f) + dpf2(1.5f));
++            likPillPaint.setStyle(Paint.Style.FILL);
++            likPillPaint.setColor(Color.argb((int) (9 * a), 0, 0, 0));
++            canvas.drawRoundRect(likRect, rad + dpf2(i * 0.8f), rad + dpf2(i * 0.8f), likPillPaint);
++        }
++        likRect.set(l, t, r, b);
++        likPillPaint.setStyle(Paint.Style.FILL);
++        int fill = Theme.getColor(Theme.key_windowBackgroundWhite);
++        likPillPaint.setColor(Color.argb((int) (255 * a), Color.red(fill), Color.green(fill), Color.blue(fill)));
++        canvas.drawRoundRect(likRect, rad, rad, likPillPaint);
++        likPillPaint.setStyle(Paint.Style.STROKE);
++        likPillPaint.setStrokeWidth(dpf2(0.6f));
++        likPillPaint.setColor(Color.argb((int) (28 * a), 0, 0, 0));
++        canvas.drawRoundRect(likRect, rad, rad, likPillPaint);
++    }
++
++    private void drawLikgramPills(Canvas canvas) {
++        // fades with the titles when a screen hides them (e.g. Settings before it is scrolled)
++        final float containerAlpha = titlesContainer != null ? titlesContainer.getAlpha() : 1f;
++        final float a = (1f - searchFactor) * (1f - getActionModeFactor()) * containerAlpha;
++        final float cy = getHeight() - getCurrentActionBarHeight() / 2f;
++        final boolean hasBack = backButtonImageView != null && backButtonImageView.getVisibility() == View.VISIBLE;
++        if (likgramLogo != null) {
++            likgramLogo.setAlpha(a);
++            likgramLogo.setVisibility(a <= 0.01f || hasBack ? View.INVISIBLE : View.VISIBLE);
++        }
++        if (a <= 0.01f) {
++            return;
++        }
++        final float h = dp(42);
++        // logo circle
++        if (!hasBack) {
++            drawLikgramPill(canvas, dp(12) - dpf2(1), cy - dp(22) - dpf2(1), dp(12) + dp(44) + dpf2(1), cy + dp(22) + dpf2(1), a);
++        }
++        // title pill
++        if (titleTextView[0] != null && titleTextView[0].getVisibility() == View.VISIBLE) {
++            final float w = Math.min(getWidth() - dp(150), titleTextView[0].getTextWidth() + dp(44));
++            final float cx = getWidth() / 2f + titleTextView[0].getTranslationX();
++            drawLikgramPill(canvas, cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f, a);
++        }
++        // menu pill (three dots)
++        if (menu != null && menu.getVisibility() == View.VISIBLE && menu.getMeasuredWidth() > 0) {
++            final float mw = Math.max(dp(44), menu.getMeasuredWidth() - dp(4));
++            final float mcx = menu.getLeft() + menu.getMeasuredWidth() / 2f + menu.getTranslationX();
++            drawLikgramPill(canvas, mcx - mw / 2f, cy - dp(22), mcx + mw / 2f, cy + dp(22), a);
++        }
++    }
++
+     public boolean doNotDrawGlassMenu;
+     private boolean drawGlassTitle = true;
+ 
+@@ -2358,6 +2442,9 @@
+ 
+     @Override
+     protected void dispatchDraw(Canvas canvas) {
++        if (likgramPills && glassDrawable == null) {
++            drawLikgramPills(canvas);
++        }
+         final int p = dp(6);
+         final int s = dp(46);
+ 
+@@ -2736,7 +2823,7 @@
+     }
+ 
+     private boolean isTitleCentered() {
+-        return CherrygramAppearanceConfig.INSTANCE.getCenterTitle() || chatAvatarContainer2 != null && chatAvatarContainer2.isCentered();
++        return likgramPills || CherrygramAppearanceConfig.INSTANCE.getCenterTitle() || chatAvatarContainer2 != null && chatAvatarContainer2.isCentered();
+     }
+ 
+     private boolean isAvatarAlignAllowed() {
+diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-14 16:26:09.151987960 +0700
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-14 19:06:48.463766444 +0700
+@@ -3599,6 +3599,7 @@
+ 
+                 actionBar.setTitle(actionBarDefaultTitle = getString(R.string.CG_AppName), statusDrawable, true);
+                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
++                actionBar.setupLikgramPills();
+             }
+             if (folderId == 0) {
+                 actionBar.setSupportsHolidayImage(true);
+@@ -14665,6 +14666,10 @@
+         }
+     }
+ 
++    private final Paint likFadePaint = new Paint();
++    private android.graphics.LinearGradient likFadeShader;
++    private int likFadeY, likFadeColor;
++
+     private void drawHeaderShadow(Canvas canvas, int sy) {
+         if (parentLayout == null || actionBar == null /*|| !actionBar.getCastShadows()*/) {
+             return;
+@@ -14675,6 +14680,23 @@
+             return;
+         }
+ 
++        if (actionBar.likgramPills) {
++            // Likgram: soft fade of the list under the floating header instead of a hard line
++            final int fadeColor = getThemedColor(Theme.key_windowBackgroundWhite) | 0xFF000000;
++            final int fadeH = dp(22);
++            if (likFadeShader == null || likFadeY != sy || likFadeColor != fadeColor) {
++                likFadeY = sy;
++                likFadeColor = fadeColor;
++                likFadeShader = new android.graphics.LinearGradient(0, sy, 0, sy + fadeH,
++                        new int[]{fadeColor, (fadeColor & 0x00FFFFFF) | 0x66000000, fadeColor & 0x00FFFFFF},
++                        new float[]{0f, 0.45f, 1f}, android.graphics.Shader.TileMode.CLAMP);
++                likFadePaint.setShader(likFadeShader);
++            }
++            likFadePaint.setAlpha((int) (255 * headerShadowAlphaBase));
++            canvas.drawRect(0, sy, canvas.getWidth(), sy + fadeH, likFadePaint);
++            return;
++        }
++
+         float headerShadowAlpha = 0;
+         int headerShadowY = -1;
+ 
+diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java	2026-12-14 20:06:27.598474120 +0700
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java	2026-12-14 20:06:27.652663492 +0700
+@@ -316,6 +316,7 @@
+         actionBar.setAllowOverlayTitle(true);
+         actionBar.setUseContainerForTitles();
+         actionBar.setTitle(getString(R.string.Settings), null, true);
++        actionBar.setupLikgramPills();
+         actionBar.setAdditionalTextLeft(-dp(4));
+         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+             @Override
