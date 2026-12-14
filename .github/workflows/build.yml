@@ -10,13 +10,16 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: arsLan4k1390/Cherrygram
-          ref: main_Reproducible_Builds
+          ref: f7d7a9a77af2c556b66f5251dbb09e1a663b676f
           submodules: recursive
 
       - name: Ambil file dari repo sendiri
         uses: actions/checkout@v4
         with:
           path: mine
+
+      - name: Patch tampilan tab (glass pill)
+        run: patch -p1 < mine/.github/patches/glass-tab-pill.patch
 
       - uses: actions/setup-java@v4
         with:
