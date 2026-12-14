@@ -1,7 +1,7 @@
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-14 16:26:09.152549977 +0700
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-14 20:06:27.655962300 +0700
-@@ -2346,6 +2346,90 @@
+@@ -2346,6 +2346,105 @@
          }
      }
  
@@ -47,14 +47,22 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +            canvas.drawRoundRect(likRect, rad + dpf2(i * 0.8f), rad + dpf2(i * 0.8f), likPillPaint);
 +        }
 +        likRect.set(l, t, r, b);
-+        likPillPaint.setStyle(Paint.Style.FILL);
 +        int fill = Theme.getColor(Theme.key_windowBackgroundWhite);
-+        likPillPaint.setColor(Color.argb((int) (255 * a), Color.red(fill), Color.green(fill), Color.blue(fill)));
++        boolean dark = Color.luminance(fill) < 0.5f;
++        int topGlass = dark ? Color.argb(62, 255, 255, 255) : Color.argb(132, 255, 255, 255);
++        int bottomGlass = dark ? Color.argb(26, 255, 255, 255) : Color.argb(72, 226, 238, 255);
++        likPillPaint.setStyle(Paint.Style.FILL);
++        likPillPaint.setShader(new android.graphics.LinearGradient(l, t, l, b, topGlass, bottomGlass, android.graphics.Shader.TileMode.CLAMP));
 +        canvas.drawRoundRect(likRect, rad, rad, likPillPaint);
++        likPillPaint.setShader(null);
 +        likPillPaint.setStyle(Paint.Style.STROKE);
-+        likPillPaint.setStrokeWidth(dpf2(0.6f));
-+        likPillPaint.setColor(Color.argb((int) (28 * a), 0, 0, 0));
++        likPillPaint.setStrokeWidth(dpf2(0.8f));
++        likPillPaint.setColor(Color.argb((int) ((dark ? 92 : 150) * a), 255, 255, 255));
 +        canvas.drawRoundRect(likRect, rad, rad, likPillPaint);
++        likPillPaint.setStrokeWidth(dpf2(0.6f));
++        likPillPaint.setColor(Color.argb((int) (dark ? 35 * a : 58 * a), 70, 105, 150));
++        likRect.inset(dpf2(1), dpf2(1));
++        canvas.drawRoundRect(likRect, rad - dpf2(1), rad - dpf2(1), likPillPaint);
 +    }
 +
 +    private void drawLikgramPills(Canvas canvas) {
@@ -74,6 +82,13 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +        // logo circle
 +        if (!hasBack) {
 +            drawLikgramPill(canvas, dp(12) - dpf2(1), cy - dp(22) - dpf2(1), dp(12) + dp(44) + dpf2(1), cy + dp(22) + dpf2(1), a);
++        }
++        // QR/back control also receives the same floating glass lens.
++        if (hasBack && backButtonImageView != null) {
++            final View back = backButtonImageView;
++            final float bl = back.getLeft() + back.getTranslationX();
++            final float bt = back.getTop() + back.getTranslationY();
++            drawLikgramPill(canvas, bl, bt, bl + back.getWidth(), bt + back.getHeight(), a);
 +        }
 +        // title pill
 +        if (titleTextView[0] != null && titleTextView[0].getVisibility() == View.VISIBLE) {
