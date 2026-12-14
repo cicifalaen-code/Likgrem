@@ -26,6 +26,9 @@
         <item name="android:windowActionBarOverlay">false</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:colorBackground">@android:color/white</item>
+        <item name="android:colorAccent">@color/likgrem_accent_light</item>
+        <item name="android:colorControlActivated">@color/likgrem_accent_light</item>
+        <item name="android:colorControlHighlight">@color/likgrem_control_highlight_light</item>
         <item name="android:windowBackground">@android:color/white</item>
         <item name="android:itemTextAppearance">@style/ActionBar.Transparent.TMessages.Item</item>
         <item name="android:listViewStyle">@style/Theme.TMessages.ListView</item>
