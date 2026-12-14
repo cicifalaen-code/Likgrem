@@ -108,7 +108,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
      private boolean isAvatarAlignAllowed() {
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-14 16:26:09.151987960 +0700
-+++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-14 18:21:43.566920920 +0700
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-14 19:05:30.920895848 +0700
 @@ -3599,6 +3599,7 @@
  
                  actionBar.setTitle(actionBarDefaultTitle = getString(R.string.CG_AppName), statusDrawable, true);
@@ -117,7 +117,17 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/T
              }
              if (folderId == 0) {
                  actionBar.setSupportsHolidayImage(true);
-@@ -14665,6 +14666,10 @@
+@@ -8473,7 +8474,8 @@
+ 
+         if (!actionBar.isActionModeShowed() && !AndroidUtilities.isTablet() && !onlySelect && view instanceof DialogCell && !getMessagesController().isForum(((DialogCell) view).getDialogId()) && !rightSlidingDialogContainer.hasFragment()) {
+             DialogCell cell = (DialogCell) view;
+-            if (cell.isPointInsideAvatar(x, y)) {
++            // Likgram: long-press anywhere on the chat row opens the peek preview (does not mark as read)
++            if (true || cell.isPointInsideAvatar(x, y)) {
+                 return showChatPreview(cell);
+             }
+         }
+@@ -14665,6 +14667,10 @@
          }
      }
  
@@ -128,7 +138,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/T
      private void drawHeaderShadow(Canvas canvas, int sy) {
          if (parentLayout == null || actionBar == null /*|| !actionBar.getCastShadows()*/) {
              return;
-@@ -14675,6 +14680,23 @@
+@@ -14675,6 +14681,23 @@
              return;
          }
  
@@ -145,7 +155,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/T
 +                likFadePaint.setShader(likFadeShader);
 +            }
 +            likFadePaint.setAlpha((int) (255 * headerShadowAlphaBase));
-+            canvas.drawRect(0, sy, getMeasuredWidth(), sy + fadeH, likFadePaint);
++            canvas.drawRect(0, sy, canvas.getWidth(), sy + fadeH, likFadePaint);
 +            return;
 +        }
 +
