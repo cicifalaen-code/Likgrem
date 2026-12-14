@@ -292,7 +292,10 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private void setSkipDrawSelector(boolean skipDrawSelector) {
         drawCustomSelector = skipDrawSelector;
         if (drawCustomSelector) {
-            selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.09f));
+            selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.16f));
+            selectorRimPaint.setStyle(Paint.Style.STROKE);
+            selectorRimPaint.setStrokeWidth(AndroidUtilities.dpf2(0.8f));
+            selectorRimPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.30f));
         }
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
@@ -324,6 +327,11 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                     x - sWidth / 2f, (getHeight() - sHeight) / 2f,
                     x + sWidth / 2f, (getHeight() + sHeight) / 2f,
                     sHeight / 2f, sHeight / 2f, selectorPaint);
+            final float rim = AndroidUtilities.dpf2(0.4f);
+            canvas.drawRoundRect(
+                    x - sWidth / 2f + rim, (getHeight() - sHeight) / 2f + rim,
+                    x + sWidth / 2f - rim, (getHeight() + sHeight) / 2f - rim,
+                    sHeight / 2f - rim, sHeight / 2f - rim, selectorRimPaint);
         }
 
         super.dispatchDraw(canvas);
@@ -331,6 +339,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
 
     final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final Paint selectorRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     final SpringAnimation scaleX = new SpringAnimation(this, DynamicAnimation.SCALE_X, 1f);
     final SpringAnimation scaleY = new SpringAnimation(this, DynamicAnimation.SCALE_Y, 1f);
 
