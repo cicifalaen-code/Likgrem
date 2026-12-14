@@ -18,8 +18,8 @@ jobs:
         with:
           path: mine
 
-      - name: Patch tampilan tab (glass pill)
-        run: patch -p1 < mine/.github/patches/glass-tab-pill.patch
+      - name: Patch tampilan (tab pill, header pill)
+        run: for f in mine/.github/patches/*.patch; do echo "== $f"; patch -p1 < "$f" || exit 1; done
 
       - uses: actions/setup-java@v4
         with:
