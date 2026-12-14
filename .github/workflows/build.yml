@@ -1,4 +1,5 @@
 name: Build APK
+# Rebuild with refined Liquid Glass logo, title capsule, QR and menu controls
 on:
   workflow_dispatch:
   push:
