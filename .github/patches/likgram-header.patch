@@ -107,7 +107,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
      public boolean doNotDrawGlassMenu;
      private boolean drawGlassTitle = true;
  
-@@ -2358,6 +2442,9 @@
+@@ -2358,6 +2457,9 @@
  
      @Override
      protected void dispatchDraw(Canvas canvas) {
@@ -117,7 +117,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
          final int p = dp(6);
          final int s = dp(46);
  
-@@ -2736,7 +2823,7 @@
+@@ -2736,7 +2838,7 @@
      }
  
      private boolean isTitleCentered() {
@@ -129,7 +129,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-14 16:26:09.151987960 +0700
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-14 19:06:48.463766444 +0700
-@@ -3599,6 +3599,7 @@
+@@ -3599,6 +3614,7 @@
  
                  actionBar.setTitle(actionBarDefaultTitle = getString(R.string.CG_AppName), statusDrawable, true);
                  updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
@@ -137,7 +137,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/T
              }
              if (folderId == 0) {
                  actionBar.setSupportsHolidayImage(true);
-@@ -14665,6 +14666,10 @@
+@@ -14665,6 +14681,10 @@
          }
      }
  
@@ -148,7 +148,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/T
      private void drawHeaderShadow(Canvas canvas, int sy) {
          if (parentLayout == null || actionBar == null /*|| !actionBar.getCastShadows()*/) {
              return;
-@@ -14675,6 +14680,23 @@
+@@ -14675,6 +14695,23 @@
              return;
          }
  
