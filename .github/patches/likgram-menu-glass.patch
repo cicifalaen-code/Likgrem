@@ -1,7 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenu.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenu.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenu.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenu.java
-@@ -8,7 +8,11 @@
+@@ -8,5 +8,9 @@
  
  import android.content.Context;
 +import android.content.res.ColorStateList;
@@ -31,7 +31,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenu
      public ActionBarMenu(Context context) {
          super(context);
      }
-@@ -51,7 +68,11 @@
+@@ -51,6 +68,10 @@
              View view = getChildAt(a);
              if (view instanceof ActionBarMenuItem) {
 -                view.setBackgroundDrawable(Theme.createSelectorDrawable(isActionMode ? parentActionBar.itemsActionModeBackgroundColor : parentActionBar.itemsBackgroundColor));
@@ -43,7 +43,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenu
              }
          }
      }
-@@ -141,6 +162,9 @@
+@@ -141,3 +162,6 @@
      public ActionBarMenuItem addItemAt(int index, int id, int icon, CharSequence text, int backgroundColor, Drawable drawable, int width, CharSequence title, Theme.ResourcesProvider resourcesProvider) {
          ActionBarMenuItem menuItem = new ActionBarMenuItem(getContext(), this, backgroundColor, isActionMode ? parentActionBar.itemsActionModeColor : parentActionBar.itemsColor, text != null, resourcesProvider);
 +        if (parentActionBar != null && parentActionBar.likgramPills) {
