@@ -8,6 +8,7 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:actionBarStyle">@style/ActionBar.Transparent.TMessages.Start</item>
         <item name="android:colorBackground">@android:color/white</item>
+        <item name="android:colorAccent">@color/likgrem_accent_light</item>
 <!--        <item name="android:windowBackground">@android:color/white</item>-->
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:textViewStyle">@style/MyTextViewStyle</item>
@@ -39,6 +40,7 @@
         <item name="android:windowActionBarOverlay">false</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:colorBackground">@android:color/black</item>
+        <item name="android:colorAccent">@color/likgrem_accent_dark</item>
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:itemTextAppearance">@style/ActionBar.Transparent.TMessages.Item</item>
         <item name="android:listViewStyle">@style/Theme.TMessages.ListView</item>
