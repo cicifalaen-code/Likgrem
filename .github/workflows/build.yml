@@ -28,8 +28,12 @@ jobs:
           grep -q 'likgrem_accent_light' TMessagesProj/src/main/res/values/styles.xml
           test -f TMessagesProj/src/main/res/values/likgrem_colors.xml
 
-      - name: Patch tampilan tab (glass pill)
-        run: patch -p1 < mine/.github/patches/glass-tab-pill.patch
+      - name: Patch tampilan Liquid Glass (tab, header, tombol)
+        run: |
+          for f in mine/.github/patches/*.patch; do
+            echo "== Menerapkan $f"
+            patch -p1 < "$f" || exit 1
+          done
 
       - uses: actions/setup-java@v4
         with:
