@@ -21,7 +21,7 @@ jobs:
         with:
           path: mine
 
-      - name: Terapkan tema Liquid Glass Likgrem
+      - name: Terapkan tema Liquid Glass Likgram
         run: |
           cp mine/TMessagesProj/src/main/res/values/styles.xml TMessagesProj/src/main/res/values/styles.xml
           cp mine/TMessagesProj/src/main/res/values/likgrem_colors.xml TMessagesProj/src/main/res/values/likgrem_colors.xml
@@ -56,12 +56,12 @@ jobs:
           G=TMessagesProj_AppStandalone/build.gradle
           sed -i "s|'Your_Password'|System.getenv('KEY_PASSWORD')|g; s|'Your_Alias'|System.getenv('KEY_ALIAS')|g" $G
 
-      - name: Nama dan logo Likgrem
+      - name: Nama dan logo Likgram
         run: |
           R=TMessagesProj/src/main/res-cherrygram
           M=mine/$R
           sed -i 's|^APP_PACKAGE=.*|APP_PACKAGE=com.lik.likgram|' gradle.properties
-          sed -i -E 's#(name="(AppName|CG_AppName)"[^>]*>)[^<]*<#\1Likgrem<#' TMessagesProj/src/main/res*/values*/*strings.xml
+          sed -i -E 's#(name="(AppName|CG_AppName)"[^>]*>)[^<]*<#\1Likgram<#' TMessagesProj/src/main/res*/values*/*strings.xml
           mkdir -p $R/drawable-nodpi
           cp $M/drawable-nodpi/likgram_*.png $R/drawable-nodpi/
           for f in $R/mipmap-anydpi-v26/icon_launcher_cherry*.xml; do cp $M/mipmap-anydpi-v26/icon_launcher_cherry.xml "$f"; done
@@ -69,8 +69,8 @@ jobs:
       - name: Ganti sisa tampilan Cherrygram
         run: |
           S=TMessagesProj/src/main
-          sed -i 's/Cherrygram/Likgrem/g' $S/res*/values*/*strings.xml
-          sed -i 's/return "Cherrygram/return "Likgrem/' $S/java/uz/unnarsx/cherrygram/core/helpers/CGResourcesHelper.kt
+          sed -i 's/Cherrygram/Likgram/g' $S/res*/values*/*strings.xml
+          sed -i 's/return "Cherrygram/return "Likgram/' $S/java/uz/unnarsx/cherrygram/core/helpers/CGResourcesHelper.kt
           I=$S/java/org/telegram/ui/IntroActivity.java
           sed -i '/titles\[0\] = ssb;/d' $I
           sed -i 's/R\.drawable\.cg_splash_static_foreground/R.mipmap.icon_launcher_cherry/' $I
@@ -113,29 +113,29 @@ jobs:
           S=TMessagesProj/src/main
 
           # 1. String literal "Cherrygram" di kode (hanya yang persis di dalam tanda kutip)
-          grep -rlF '"Cherrygram' $S/java | xargs -r sed -i 's/"Cherrygram"/"Likgrem"/g; s/"Cherrygram /"Likgrem /g'
+          grep -rlF '"Cherrygram' $S/java | xargs -r sed -i 's/"Cherrygram"/"Likgram"/g; s/"Cherrygram /"Likgram /g'
 
           # 2. Teks "Cherrygram" dan "Telegram" di semua strings.xml (hanya isi teks, bukan atribut name atau URL)
           find TMessagesProj/src -path '*values*' -name '*.xml' | xargs -r perl -pi -e '
-            1 while s/(>[^<]*?)Cherrygram/${1}Likgrem/;
-            1 while s/(>[^<]*?)(?<![\/.@])Telegram(?![a-zA-Z\/]|\.[a-z])/${1}Likgrem/;
+            1 while s/(>[^<]*?)Cherrygram/${1}Likgram/;
+            1 while s/(>[^<]*?)(?<![\/.@])Telegram(?![a-zA-Z\/]|\.[a-z])/${1}Likgram/;
           '
 
           # 3. Paksa judul aplikasi (CG_AppName) langsung di kode Java/Kotlin
-          grep -rlE 'R\.string\.CG_AppName' $S/java | xargs -r perl -pi -e 's/(?:LocaleController\.)?getString\(R\.string\.CG_AppName\)/"Likgrem"/g'
+          grep -rlE 'R\.string\.CG_AppName' $S/java | xargs -r perl -pi -e 's/(?:LocaleController\.)?getString\(R\.string\.CG_AppName\)/"Likgram"/g'
 
           # 3b. Bentuk getString dengan key string, dan sisa bentuk lain
-          grep -rlE 'CG_AppName' $S/java | xargs -r perl -pi -e 's/(?:LocaleController\.)?getString\(\s*"CG_AppName"\s*,\s*R\.string\.CG_AppName\s*\)/"Likgrem"/g; s/(?:LocaleController\.)?getString\(\s*R\.string\.CG_AppName\s*\)/"Likgrem"/g'
+          grep -rlE 'CG_AppName' $S/java | xargs -r perl -pi -e 's/(?:LocaleController\.)?getString\(\s*"CG_AppName"\s*,\s*R\.string\.CG_AppName\s*\)/"Likgram"/g; s/(?:LocaleController\.)?getString\(\s*R\.string\.CG_AppName\s*\)/"Likgram"/g'
 
           # 4. Teks "Telegram" di halaman About
           A=$S/java/uz/unnarsx/cherrygram/preferences/AboutPreferencesEntry.java
-          sed -i 's/"Telegram " + BuildVars/"Likgrem " + BuildVars/' $A
+          sed -i 's/"Telegram " + BuildVars/"Likgram " + BuildVars/' $A
 
           # 5. Ganti teks dari language pack (cloud strings) langsung di LocaleController
           L=$(find $S/java -name LocaleController.java | head -1)
           echo "LocaleController: $L"
-          perl -0pi -e 's#(return "LOC_ERR:" \+ key;\s*\}\s*)return value;#$1return value.replaceAll("Cherrygram", "Likgrem").replaceAll("(?<![/.\@])Telegram(?![A-Za-z/]|[.][a-z])", "Likgrem");#' "$L"
-          if ! grep -q 'replaceAll("Cherrygram", "Likgrem")' "$L"; then
+          perl -0pi -e 's#(return "LOC_ERR:" \+ key;\s*\}\s*)return value;#$1return value.replaceAll("Cherrygram", "Likgram").replaceAll("(?<![/.\@])Telegram(?![A-Za-z/]|[.][a-z])", "Likgram");#' "$L"
+          if ! grep -q 'replaceAll("Cherrygram", "Likgram")' "$L"; then
             echo "PATCH LocaleController GAGAL, build dihentikan"
             exit 1
           fi
@@ -151,7 +151,7 @@ jobs:
       - name: Nama APK dan cukup arm64
         run: |
           G=TMessagesProj_AppStandalone/build.gradle
-          sed -i 's/outputFileName = "Cherrygram-/outputFileName = "Likgrem-/' $G
+          sed -i 's/outputFileName = "Cherrygram-/outputFileName = "Likgram-/' $G
           sed -i '/abiFilters "armeabi-v7a", "arm64-v8a"/d' $G
           sed -i 's|include "arm64-v8a", "armeabi-v7a"|include "arm64-v8a"|' $G
           sed -i 's|universalApk true|universalApk false|' $G
@@ -159,10 +159,10 @@ jobs:
       - name: Sisa teks backup dan laporan crash
         run: |
           C=TMessagesProj/src/main/java/uz/unnarsx/cherrygram/core
-          sed -i 's/Not a Cherrygram backup/Not a Likgrem backup/' $C/configs/backup/BackupHelper.kt
-          sed -i 's/Cherrygram Version:/Likgrem Version:/' $C/firebase/crashlytics/Crashlytics.java
+          sed -i 's/Not a Cherrygram backup/Not a Likgram backup/' $C/configs/backup/BackupHelper.kt
+          sed -i 's/Cherrygram Version:/Likgram Version:/' $C/firebase/crashlytics/Crashlytics.java
 
-      - name: Logo teks Likgrem di header daftar chat
+      - name: Logo teks Likgram di header daftar chat
         run: |
           S=TMessagesProj/src/main
           D=$S/res-cherrygram/drawable-nodpi
@@ -178,12 +178,12 @@ jobs:
                   f = ImageFont.truetype("DejaVuSans-Bold.ttf", size)
               except Exception:
                   f = ImageFont.load_default(size=size)
-              bb = f.getbbox("Likgrem")
+              bb = f.getbbox("Likgram")
               if bb[2] - bb[0] <= W - 40 and bb[3] - bb[1] <= H - 30:
                   break
               size -= 2
           img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-          ImageDraw.Draw(img).text((W / 2, H / 2), "Likgrem", font=f, fill=(255, 255, 255, 255), anchor="mm")
+          ImageDraw.Draw(img).text((W / 2, H / 2), "Likgram", font=f, fill=(255, 255, 255, 255), anchor="mm")
           img.save(os.environ["D"] + "/likgram_logo_text.png")
           PY
           F=$S/java/org/telegram/ui/Stories/DialogStoriesCell.java
