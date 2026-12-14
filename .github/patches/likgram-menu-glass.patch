@@ -1,0 +1,52 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenu.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenu.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenu.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarMenu.java
+@@ -8,7 +8,11 @@
+ 
+ import android.content.Context;
++import android.content.res.ColorStateList;
++import android.graphics.Color;
++import android.graphics.drawable.GradientDrawable;
++import android.graphics.drawable.RippleDrawable;
+ import android.graphics.drawable.Drawable;
+ import android.util.Log;
+ import android.view.MotionEvent;
+@@ -39,6 +43,19 @@
+         parentActionBar = layer;
+     }
+ 
++    /* Likgram: shared lightweight Liquid Glass treatment for action-bar buttons. */
++    private void applyLikgramGlassButton(ActionBarMenuItem item) {
++        final boolean dark = Color.luminance(Theme.getColor(Theme.key_windowBackgroundWhite)) < 0.5f;
++        final GradientDrawable glass = new GradientDrawable();
++        glass.setShape(GradientDrawable.RECTANGLE);
++        glass.setCornerRadius(dp(16));
++        glass.setColor(dark ? 0x35FFFFFF : 0xDDEAF4FF);
++        glass.setStroke(dp(1), dark ? 0x66FFFFFF : 0x99FFFFFF);
++        final int rippleColor = dark ? 0x44FFFFFF : 0x33007AFF;
++        item.setBackground(new RippleDrawable(ColorStateList.valueOf(rippleColor), glass, null));
++        item.setClipToOutline(true);
++    }
++
+     public ActionBarMenu(Context context) {
+         super(context);
+     }
+@@ -51,7 +68,11 @@
+             View view = getChildAt(a);
+             if (view instanceof ActionBarMenuItem) {
+-                view.setBackgroundDrawable(Theme.createSelectorDrawable(isActionMode ? parentActionBar.itemsActionModeBackgroundColor : parentActionBar.itemsBackgroundColor));
++                if (parentActionBar != null && parentActionBar.likgramPills) {
++                    applyLikgramGlassButton((ActionBarMenuItem) view);
++                } else {
++                    view.setBackgroundDrawable(Theme.createSelectorDrawable(isActionMode ? parentActionBar.itemsActionModeBackgroundColor : parentActionBar.itemsBackgroundColor));
++                }
+             }
+         }
+     }
+@@ -141,6 +162,9 @@
+     public ActionBarMenuItem addItemAt(int index, int id, int icon, CharSequence text, int backgroundColor, Drawable drawable, int width, CharSequence title, Theme.ResourcesProvider resourcesProvider) {
+         ActionBarMenuItem menuItem = new ActionBarMenuItem(getContext(), this, backgroundColor, isActionMode ? parentActionBar.itemsActionModeColor : parentActionBar.itemsColor, text != null, resourcesProvider);
++        if (parentActionBar != null && parentActionBar.likgramPills) {
++            applyLikgramGlassButton(menuItem);
++        }
+         menuItem.setTag(id);
