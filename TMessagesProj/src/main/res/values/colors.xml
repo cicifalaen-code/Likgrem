@@ -10,4 +10,6 @@
     <color name="widget_edit_text">#999999</color>
     <color name="likgrem_accent_light">#007AFF</color>
     <color name="likgrem_accent_dark">#64B5FF</color>
+    <color name="likgrem_control_highlight_light">#26007AFF</color>
+    <color name="likgrem_control_highlight_dark">#3364B5FF</color>
 </resources>
