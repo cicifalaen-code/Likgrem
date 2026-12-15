@@ -17,7 +17,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +    }
 +
 +    public void setupLikgramPills(boolean showLogo) {
-+        likgramShowLogo = showLogo;
++        likgramShowLogo = likgramShowLogo || showLogo;
 +        if (likgramPills) {
 +            invalidate();
 +            return;
