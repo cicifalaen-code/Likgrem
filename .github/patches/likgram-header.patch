@@ -7,12 +7,19 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
  
 +    /* Likgram: iOS-style floating pills header (logo circle | title pill | menu circle) */
 +    public boolean likgramPills;
++    private boolean likgramShowLogo;
 +    private ImageView likgramLogo;
 +    private final Paint likPillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 +    private final android.graphics.RectF likRect = new android.graphics.RectF();
 +
 +    public void setupLikgramPills() {
++        setupLikgramPills(false);
++    }
++
++    public void setupLikgramPills(boolean showLogo) {
++        likgramShowLogo = showLogo;
 +        if (likgramPills) {
++            invalidate();
 +            return;
 +        }
 +        // Likgram: keep ActionBar transparent so screen content shows behind it.
@@ -80,14 +87,15 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +        final boolean hasBack = backButtonImageView != null && backButtonImageView.getVisibility() == View.VISIBLE;
 +        if (likgramLogo != null) {
 +            likgramLogo.setAlpha(a);
-+            likgramLogo.setVisibility(a <= 0.01f || hasBack ? View.INVISIBLE : View.VISIBLE);
++            // The app logo belongs only on the main Chats screen, never in a back button.
++            likgramLogo.setVisibility(a <= 0.01f || hasBack || !likgramShowLogo ? View.GONE : View.VISIBLE);
 +        }
 +        if (a <= 0.01f) {
 +            return;
 +        }
 +        final float h = dp(40);
 +        // logo circle (same size/position as the QR/back circle below)
-+        if (!hasBack) {
++        if (!hasBack && likgramShowLogo) {
 +            drawLikgramPill(canvas, dp(12), cy - h / 2f, dp(12) + h, cy + h / 2f, a);
 +        }
 +        // QR / back button: the same circle as the logo, follows the button's own scale + alpha
