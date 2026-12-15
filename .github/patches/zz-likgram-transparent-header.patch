@@ -1,11 +1,10 @@
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-@@ -2349,5 +2349,7 @@
+@@ -2349,4 +2349,6 @@
      public void setupLikgramPills() {
          if (likgramPills) {
              return;
          }
 +        // Likgram: let the screen content draw behind the header, like the chat screen.
 +        setBackground(null);
-         likgramPills = true;
