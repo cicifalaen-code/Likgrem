@@ -1,7 +1,7 @@
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
-@@ -2349,6 +2349,8 @@
+@@ -2349,5 +2349,7 @@
      public void setupLikgramPills() {
          if (likgramPills) {
              return;
