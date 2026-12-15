@@ -1,0 +1,12 @@
+diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+@@ -1,3 +1,3 @@
+@@
+     public void setupLikgramPills() {
+         if (likgramPills) {
+             return;
+         }
++        // Likgram: let the screen content draw behind the header, like the chat screen.
++        setBackground(null);
+         likgramPills = true;
