@@ -62,7 +62,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +        likPillPaint.setShader(null);
 +        likPillPaint.setStyle(Paint.Style.STROKE);
 +        likPillPaint.setStrokeWidth(dpf2(0.9f));
-+        likPillPaint.setColor(Color.argb((int) ((dark ? 100 : 145) * a), 255, 255, 255));
++        likPillPaint.setColor(Color.argb((int) ((dark ? 118 : 190) * a), 255, 255, 255));
 +        likRect.inset(dpf2(0.5f), dpf2(0.5f));
 +        canvas.drawRoundRect(likRect, rad - dpf2(0.5f), rad - dpf2(0.5f), likPillPaint);
 +        // Thin upper reflection for a restrained glass highlight.
