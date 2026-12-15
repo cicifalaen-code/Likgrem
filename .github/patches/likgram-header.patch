@@ -39,35 +39,35 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +    }
 +
 +    // Likgram: one flat style for every header control (logo/QR/back circle, title pill, menu pill). No glass.
++    // Likgram: translucent liquid-glass surface; the content remains visible underneath.
 +    private void drawLikgramPill(Canvas canvas, float l, float t, float r, float b, float a) {
++        if (a <= 0.01f || r <= l || b <= t) return;
 +        final float rad = (b - t) / 2f;
 +        final int base = Theme.getColor(Theme.key_windowBackgroundWhite);
 +        final boolean dark = AndroidUtilities.computePerceivedBrightness(base) < 0.5f;
 +        likRect.set(l, t, r, b);
-+        likPillPaint.setShader(null);
 +        likPillPaint.setStyle(Paint.Style.FILL);
-+        if (dark) {
-+            // solid, slightly lighter than the background
-+            final int fill = Color.rgb(
-+                    Color.red(base) + (255 - Color.red(base)) * 10 / 100,
-+                    Color.green(base) + (255 - Color.green(base)) * 10 / 100,
-+                    Color.blue(base) + (255 - Color.blue(base)) * 10 / 100);
-+            likPillPaint.setColor(Color.argb((int) (255 * a), Color.red(fill), Color.green(fill), Color.blue(fill)));
-+        } else {
-+            likPillPaint.setColor(Color.argb((int) (255 * a), Color.red(base), Color.green(base), Color.blue(base)));
-+            // faint drop shadow so the white pill is visible on a white header
-+            likRect.offset(0, dpf2(1f));
-+            likPillPaint.setColor(Color.argb((int) (14 * a), 0, 0, 0));
-+            canvas.drawRoundRect(likRect, rad, rad, likPillPaint);
-+            likRect.offset(0, -dpf2(1f));
-+            likPillPaint.setColor(Color.argb((int) (255 * a), Color.red(base), Color.green(base), Color.blue(base)));
-+        }
++        likPillPaint.setShader(new android.graphics.LinearGradient(
++                l, t, l, b,
++                new int[]{
++                    Color.argb((int) ((dark ? 62 : 92) * a), 255, 255, 255),
++                    Color.argb((int) ((dark ? 42 : 58) * a), 135, 185, 255),
++                    Color.argb((int) ((dark ? 48 : 72) * a), 255, 255, 255)
++                },
++                new float[]{0f, 0.52f, 1f},
++                android.graphics.Shader.TileMode.CLAMP));
 +        canvas.drawRoundRect(likRect, rad, rad, likPillPaint);
++        likPillPaint.setShader(null);
 +        likPillPaint.setStyle(Paint.Style.STROKE);
-+        likPillPaint.setStrokeWidth(dpf2(0.8f));
-+        likPillPaint.setColor(dark ? Color.argb((int) (64 * a), 255, 255, 255) : Color.argb((int) (36 * a), 0, 0, 0));
-+        likRect.inset(dpf2(0.4f), dpf2(0.4f));
-+        canvas.drawRoundRect(likRect, rad - dpf2(0.4f), rad - dpf2(0.4f), likPillPaint);
++        likPillPaint.setStrokeWidth(dpf2(0.9f));
++        likPillPaint.setColor(Color.argb((int) ((dark ? 100 : 145) * a), 255, 255, 255));
++        likRect.inset(dpf2(0.5f), dpf2(0.5f));
++        canvas.drawRoundRect(likRect, rad - dpf2(0.5f), rad - dpf2(0.5f), likPillPaint);
++        // Thin upper reflection for a restrained glass highlight.
++        likPillPaint.setStyle(Paint.Style.STROKE);
++        likPillPaint.setStrokeWidth(dpf2(0.7f));
++        likPillPaint.setColor(Color.argb((int) (70 * a), 255, 255, 255));
++        canvas.drawLine(l + rad * 0.55f, t + dpf2(1.2f), r - rad * 0.55f, t + dpf2(1.2f), likPillPaint);
 +    }
 +
 +    private void drawLikgramPills(Canvas canvas) {
@@ -95,11 +95,17 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +            final float half = h / 2f * back.getScaleX();
 +            drawLikgramPill(canvas, bcx - half, cy - half, bcx + half, cy + half, a * back.getAlpha());
 +        }
-+        // title pill
-+        if (titleTextView[0] != null && titleTextView[0].getVisibility() == View.VISIBLE && titleTextView[0].getTextWidth() > 0 && a * containerAlpha > 0.01f) {
-+            final float w = Math.min(getWidth() - dp(150), titleTextView[0].getTextWidth() + dp(44));
-+            final float cx = getWidth() / 2f + titleTextView[0].getTranslationX();
-+            drawLikgramPill(canvas, cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f, a * containerAlpha);
++        // Follow the actual overlay title alpha/vertical motion. In Settings this
++        // keeps the capsule hidden at the top and fades it in with "Pengaturan"
++        // only after the list scrolls and the title itself appears.
++        if (titleTextView[0] != null && titleTextView[0].getVisibility() == View.VISIBLE && titleTextView[0].getTextWidth() > 0) {
++            final float titleAlpha = titleTextView[0].getAlpha() * containerAlpha;
++            if (a * titleAlpha > 0.01f) {
++                final float w = Math.min(getWidth() - dp(150), titleTextView[0].getTextWidth() + dp(44));
++                final float cx = getWidth() / 2f + titleTextView[0].getTranslationX();
++                final float titleCy = cy + titleTextView[0].getTranslationY();
++                drawLikgramPill(canvas, cx - w / 2f, titleCy - h / 2f, cx + w / 2f, titleCy + h / 2f, a * titleAlpha);
++            }
 +        }
 +        // menu pill (search + three dots share one pill, same height as the others)
 +        if (menu != null && menu.getVisibility() == View.VISIBLE && menu.getMeasuredWidth() > 0) {
