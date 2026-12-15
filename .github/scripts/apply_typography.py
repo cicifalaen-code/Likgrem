@@ -32,22 +32,32 @@ chat = Path("TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivity
 s = chat.read_text()
 anchor = "        FrameLayout frameLayout = messageEditTextContainer = new FrameLayout(context)"
 pos = s.index(anchor)
-needle = "        frameLayout.setClipChildren(false);"
-idx = s.index(needle, pos) + len(needle)
-glass = """
-        android.graphics.drawable.GradientDrawable likgramInputGlass = new android.graphics.drawable.GradientDrawable(
+# Keep the input glass strictly inside the text editor bounds. The attachment controls
+# live in a separate right-side layout and receive their own matching glass capsule.
+anchor = "        messageEditTextContainer.addView(messageEditText, 1, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 52, 0, isChat ? 50 : 2, 1.5f));"
+if anchor not in s:
+    raise SystemExit("messageEditText insertion point not found")
+s = s.replace(anchor, anchor + """
+        android.graphics.drawable.GradientDrawable likgramTextGlass = new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0x22FFFFFF, 0x12AFCBFF, 0x1CFFFFFF}
+            new int[]{0x20FFFFFF, 0x12AFCBFF, 0x1AFFFFFF}
         );
-        likgramInputGlass.setCornerRadius(dp(24));
-        likgramInputGlass.setStroke(dp(1), 0x44FFFFFF);
-        // Slight inner padding keeps text and controls aligned inside the glass surface.
-        frameLayout.setBackground(likgramInputGlass);
-        frameLayout.setPadding(dp(5), 0, dp(8), 0);
-        frameLayout.setElevation(0f);
-"""
-s = s[:idx] + glass + s[idx:]
-# Move the glass field slightly inward so it never touches the separate clip/attachment button.
-s = s.replace("DEFAULT_HEIGHT + 4, 0));", "DEFAULT_HEIGHT + 12, 0));", 1)
+        likgramTextGlass.setCornerRadius(dp(22));
+        likgramTextGlass.setStroke(dp(1), 0x40FFFFFF);
+        messageEditText.setBackground(likgramTextGlass);
+""", 1)
+
+anchor = "            attachLayout.setOrientation(LinearLayout.HORIZONTAL);"
+if anchor not in s:
+    raise SystemExit("attachLayout insertion point not found")
+s = s.replace(anchor, anchor + """
+            android.graphics.drawable.GradientDrawable likgramAttachGlass = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x22FFFFFF, 0x14AFCBFF, 0x1CFFFFFF}
+            );
+            likgramAttachGlass.setCornerRadius(dp(21));
+            likgramAttachGlass.setStroke(dp(1), 0x48FFFFFF);
+            attachLayout.setBackground(likgramAttachGlass);
+""", 1)
 chat.write_text(s)
 print("Inter typeface and Liquid Glass chat input applied")
