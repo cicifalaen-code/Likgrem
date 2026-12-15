@@ -146,7 +146,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/T
  
                  actionBar.setTitle(actionBarDefaultTitle = getString(R.string.CG_AppName), statusDrawable, true);
                  updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
-+                actionBar.setupLikgramPills();
++                actionBar.setupLikgramPills(true);
              }
              if (folderId == 0) {
                  actionBar.setSupportsHolidayImage(true);
