@@ -47,7 +47,7 @@ jobs:
 
           android = Path("TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java")
           s = android.read_text()
-          start = s.index("                    Typeface t;\\n                    switch (assetPath) {")
+          start = s.index("                    Typeface t;")
           end = s.index("                    typefaceCache.put(assetPath, t);", start)
           replacement = """                    Typeface t;
                     if (TYPEFACE_ROBOTO_MONO.equals(assetPath)) {
