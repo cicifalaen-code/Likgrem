@@ -28,25 +28,4 @@ replacement = """                    Typeface t;
 s = s[:start] + replacement + s[end:]
 android.write_text(s)
 
-chat = Path("TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java")
-s = chat.read_text()
-anchor = "        FrameLayout frameLayout = messageEditTextContainer = new FrameLayout(context)"
-pos = s.index(anchor)
-# Keep the input glass strictly inside the text editor bounds. The attachment controls
-# live in a separate right-side layout and receive their own matching glass capsule.
-anchor = "        frameLayout.setClipChildren(false);"
-if anchor not in s:
-    raise SystemExit("message input frame insertion point not found")
-s = s.replace(anchor, anchor + """
-        // One continuous glass surface behind the editor and attachment controls.
-        // Avoid separate overlapping rounded backgrounds on the EditText and attachLayout.
-        android.graphics.drawable.GradientDrawable likgramInputGlass = new android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0x2EFFFFFF, 0x1C9CCBFF, 0x28FFFFFF}
-        );
-        likgramInputGlass.setCornerRadius(dp(25));
-        likgramInputGlass.setStroke(dp(1), 0x58FFFFFF);
-        frameLayout.setBackground(likgramInputGlass);
-""", 1)
-chat.write_text(s)
-print("Inter typeface and Liquid Glass chat input applied")
+print("Inter typeface applied (chat input keeps the native per-element glass)")
