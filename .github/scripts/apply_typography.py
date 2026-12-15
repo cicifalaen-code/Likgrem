@@ -34,30 +34,19 @@ anchor = "        FrameLayout frameLayout = messageEditTextContainer = new Frame
 pos = s.index(anchor)
 # Keep the input glass strictly inside the text editor bounds. The attachment controls
 # live in a separate right-side layout and receive their own matching glass capsule.
-anchor = "        messageEditTextContainer.addView(messageEditText, 1, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 52, 0, isChat ? 50 : 2, 1.5f));"
+anchor = "        frameLayout.setClipChildren(false);"
 if anchor not in s:
-    raise SystemExit("messageEditText insertion point not found")
+    raise SystemExit("message input frame insertion point not found")
 s = s.replace(anchor, anchor + """
-        android.graphics.drawable.GradientDrawable likgramTextGlass = new android.graphics.drawable.GradientDrawable(
+        // One continuous glass surface behind the editor and attachment controls.
+        // Avoid separate overlapping rounded backgrounds on the EditText and attachLayout.
+        android.graphics.drawable.GradientDrawable likgramInputGlass = new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0x20FFFFFF, 0x12AFCBFF, 0x1AFFFFFF}
+            new int[]{0x2EFFFFFF, 0x1C9CCBFF, 0x28FFFFFF}
         );
-        likgramTextGlass.setCornerRadius(dp(22));
-        likgramTextGlass.setStroke(dp(1), 0x40FFFFFF);
-        messageEditText.setBackground(likgramTextGlass);
-""", 1)
-
-anchor = "            attachLayout.setOrientation(LinearLayout.HORIZONTAL);"
-if anchor not in s:
-    raise SystemExit("attachLayout insertion point not found")
-s = s.replace(anchor, anchor + """
-            android.graphics.drawable.GradientDrawable likgramAttachGlass = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x22FFFFFF, 0x14AFCBFF, 0x1CFFFFFF}
-            );
-            likgramAttachGlass.setCornerRadius(dp(21));
-            likgramAttachGlass.setStroke(dp(1), 0x48FFFFFF);
-            attachLayout.setBackground(likgramAttachGlass);
+        likgramInputGlass.setCornerRadius(dp(25));
+        likgramInputGlass.setStroke(dp(1), 0x58FFFFFF);
+        frameLayout.setBackground(likgramInputGlass);
 """, 1)
 chat.write_text(s)
 print("Inter typeface and Liquid Glass chat input applied")
