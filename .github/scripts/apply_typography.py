@@ -47,5 +47,7 @@ glass = """
         frameLayout.setElevation(0f);
 """
 s = s[:idx] + glass + s[idx:]
+# Move the glass field slightly inward so it never touches the separate clip/attachment button.
+s = s.replace("DEFAULT_HEIGHT + 4, 0));", "DEFAULT_HEIGHT + 12, 0));", 1)
 chat.write_text(s)
 print("Inter typeface and Liquid Glass chat input applied")
