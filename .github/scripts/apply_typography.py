@@ -37,12 +37,14 @@ idx = s.index(needle, pos) + len(needle)
 glass = """
         android.graphics.drawable.GradientDrawable likgramInputGlass = new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0x2AFFFFFF, 0x14AFCBFF, 0x20FFFFFF}
+            new int[]{0x22FFFFFF, 0x12AFCBFF, 0x1CFFFFFF}
         );
-        likgramInputGlass.setCornerRadius(dp(25));
-        likgramInputGlass.setStroke(dp(1), 0x55FFFFFF);
+        likgramInputGlass.setCornerRadius(dp(24));
+        likgramInputGlass.setStroke(dp(1), 0x44FFFFFF);
+        // Slight inner padding keeps text and controls aligned inside the glass surface.
         frameLayout.setBackground(likgramInputGlass);
-        frameLayout.setElevation(dp(1));
+        frameLayout.setPadding(dp(5), 0, dp(8), 0);
+        frameLayout.setElevation(0f);
 """
 s = s[:idx] + glass + s[idx:]
 chat.write_text(s)
