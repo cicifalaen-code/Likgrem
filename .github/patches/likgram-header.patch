@@ -1,7 +1,7 @@
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-15 15:58:23.347047214 +0700
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-15 15:59:13.844444727 +0700
-@@ -2346,6 +2346,110 @@
+@@ -2346,6 +2346,116 @@
          }
      }
  
@@ -38,7 +38,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +        invalidate();
 +    }
 +
-+    // Likgram: one flat style for every header control (logo/QR/back circle, title pill, menu pill). No glass.
++    // Likgram: translucent glass style for every header control.
 +    // Likgram: translucent liquid-glass surface; the content remains visible underneath.
 +    private void drawLikgramPill(Canvas canvas, float l, float t, float r, float b, float a) {
 +        if (a <= 0.01f || r <= l || b <= t) return;
@@ -186,7 +186,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/T
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java	2026-12-15 15:58:23.347124730 +0700
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java	2026-12-15 15:58:59.114516145 +0700
-@@ -316,6 +316,7 @@
+@@ -316,7 +316,8 @@
          actionBar.setAllowOverlayTitle(true);
          actionBar.setUseContainerForTitles();
          actionBar.setTitle(getString(R.string.Settings), null, true);
