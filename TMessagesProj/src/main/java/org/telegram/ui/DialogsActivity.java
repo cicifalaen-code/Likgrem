@@ -3170,6 +3170,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         actionBar.getAdditionalSubTitleOverlayContainer().setTranslationX(dp(4));
         actionBar.getAdditionalSubTitleOverlayContainer().setTranslationY(-dp(3));
 
+        // Main Chats screen: use the page's live glass capture instead of a flat color source.
+        actionBar.setupLikgramPills(true);
+        actionBar.setupGlass(
+            iBlur3FactoryLiquidGlass,
+            org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl.topPanelChatActivity(resourceProvider)
+        );
+
         if (inPreviewMode || AndroidUtilities.isTablet() && folderId != 0 && !isArchive()) {
             actionBar.setOccupyStatusBar(false);
         }
