@@ -1,7 +1,7 @@
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-15 15:58:23.347047214 +0700
-+++ a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-16 18:38:54.223091281 +0700
-@@ -2346,6 +2346,189 @@
++++ a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-16 19:53:14.301162872 +0700
+@@ -2346,6 +2346,179 @@
          }
      }
  
@@ -129,16 +129,6 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +        }
 +        canvas.drawRoundRect(likRect, rad, rad, likPillPaint);
 +        likPillPaint.setShader(null);
-+        likPillPaint.setStyle(Paint.Style.STROKE);
-+        likPillPaint.setStrokeWidth(dpf2(0.9f));
-+        likPillPaint.setColor(Color.argb((int) ((dark ? 118 : 190) * a), 255, 255, 255));
-+        likRect.inset(dpf2(0.5f), dpf2(0.5f));
-+        canvas.drawRoundRect(likRect, rad - dpf2(0.5f), rad - dpf2(0.5f), likPillPaint);
-+        // Thin upper reflection for a restrained glass highlight.
-+        likPillPaint.setStyle(Paint.Style.STROKE);
-+        likPillPaint.setStrokeWidth(dpf2(0.7f));
-+        likPillPaint.setColor(Color.argb((int) (70 * a), 255, 255, 255));
-+        canvas.drawLine(l + rad * 0.55f, t + dpf2(1.2f), r - rad * 0.55f, t + dpf2(1.2f), likPillPaint);
 +    }
 +
 +    private void drawLikgramPills(Canvas canvas) {
@@ -191,7 +181,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
      public boolean doNotDrawGlassMenu;
      private boolean drawGlassTitle = true;
  
-@@ -2358,6 +2541,13 @@
+@@ -2358,6 +2531,13 @@
  
      @Override
      protected void dispatchDraw(Canvas canvas) {
@@ -205,7 +195,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
          final int p = dp(6);
          final int s = dp(46);
  
-@@ -2375,7 +2565,14 @@
+@@ -2375,7 +2555,14 @@
          final int t = getHeight() - (getCurrentActionBarHeight() + s) / 2 - p;
          final int b = t + s + p * 2;
  
@@ -221,7 +211,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
              int menuWidthWithPadding = menuWidth + ((hasForcedMenuWidth || hasForcedMenuMinWidth) ? (menuWidth > 0 ? p : 0) : (int) (p * animatorHasMenuItems.getFloatValue()));
              if (isTitleCentered()) {
                  menuWidthWithPadding = menuWidth > 0 ? (menuWidth + p) : 0;
-@@ -2439,6 +2636,10 @@
+@@ -2439,6 +2626,10 @@
              }
  
              glassDrawable.setBounds(left, t, right, b);
@@ -232,7 +222,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
              glassDrawable.draw(canvas);
          }
          final boolean fadeBackCounter = doNotDrawChild && hasBackButton && getBackPillCounterExtraWidth() > 0;
-@@ -2450,10 +2651,16 @@
+@@ -2450,10 +2641,16 @@
                  countLayout.setAlpha(Math.min(1f, extra / (float) fullWidth));
              }
              glassDrawableBack.setBounds(0, t, backPillWidth, b);
@@ -249,7 +239,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
              glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
              glassDrawableMenu.draw(canvas);
          }
-@@ -2736,7 +2943,7 @@
+@@ -2736,7 +2933,7 @@
      }
  
      private boolean isTitleCentered() {
