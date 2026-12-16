@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - test/chatgpt-connection-check
+      - dev
 
 jobs:
   build:
