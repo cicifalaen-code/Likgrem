@@ -1,6 +1,6 @@
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-15 15:58:23.347047214 +0700
-+++ a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-16 15:27:56.555765642 +0700
++++ a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-16 18:38:54.223091281 +0700
 @@ -2346,6 +2346,189 @@
          }
      }
@@ -92,14 +92,14 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +        }
 +        likPillPaint.setStyle(Paint.Style.STROKE);
 +        likPillPaint.setStrokeWidth(dpf2(0.7f));
-+        likPillPaint.setColor(dark ? Color.argb((int) (60 * a), 255, 255, 255) : Color.argb((int) (34 * a), 0, 0, 0));
++        likPillPaint.setColor(dark ? Color.argb((int) (95 * a), 255, 255, 255) : Color.argb((int) (40 * a), 0, 0, 0));
 +        likRect.set(l, t, r, b);
 +        likRect.inset(dpf2(0.35f), dpf2(0.35f));
 +        canvas.drawRoundRect(likRect, rad, rad, likPillPaint);
 +    }
 +
 +    private boolean likgramEdgeAllowed() {
-+        return likgramPills && chatAvatarContainer == null && chatAvatarContainer2 == null;
++        return likgramPills;
 +    }
 +
 +    // Likgram: translucent glass style for every header control.
