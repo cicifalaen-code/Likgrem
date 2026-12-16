@@ -321,7 +321,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawabl
  
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-15 15:58:23.346727690 +0700
-+++ a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-16 15:27:56.559068437 +0700
++++ a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-16 16:16:38.481150582 +0700
 @@ -3599,6 +3599,7 @@
  
                  actionBar.setTitle(actionBarDefaultTitle = getString(R.string.CG_AppName), statusDrawable, true);
@@ -330,7 +330,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/T
              }
              if (folderId == 0) {
                  actionBar.setSupportsHolidayImage(true);
-@@ -14665,16 +14666,40 @@
+@@ -14665,6 +14666,10 @@
          }
      }
  
@@ -341,13 +341,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/T
      private void drawHeaderShadow(Canvas canvas, int sy) {
          if (parentLayout == null || actionBar == null /*|| !actionBar.getCastShadows()*/) {
              return;
-         }
- 
-         final float headerShadowAlphaBase = Math.max(animatorShadowVisible.getFloatValue(), getRightSlidingProgress()) * (1f - searchAnimationProgress) * (1f - searchAnimationProgress);
-+        if (actionBar.likgramPills) {
-+            actionBar.setLikgramTitleScale(1f - 0.14f * headerShadowAlphaBase);
-+        }
-         if (headerShadowAlphaBase == 0) {
+@@ -14675,6 +14680,23 @@
              return;
          }
  
