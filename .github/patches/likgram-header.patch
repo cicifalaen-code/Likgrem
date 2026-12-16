@@ -1,12 +1,24 @@
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-15 15:58:23.347047214 +0700
-+++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-16 08:55:02.324997714 +0700
-@@ -2346,6 +2346,176 @@
++++ a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-16 15:27:56.555765642 +0700
+@@ -2346,6 +2346,189 @@
          }
      }
  
 +    /* Likgram: iOS-style floating pills header (logo circle | title pill | menu circle) */
 +    public boolean likgramPills;
++    private float likgramTitleScale = 1f;
++
++    public void setLikgramTitleScale(float s) {
++        if (likgramTitleScale != s) {
++            likgramTitleScale = s;
++            if (titleTextView[0] != null) {
++                titleTextView[0].setScaleX(s);
++                titleTextView[0].setScaleY(s);
++            }
++            invalidate();
++        }
++    }
 +    private boolean likgramShowLogo;
 +    private ImageView likgramLogo;
 +    private final Paint likPillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -164,7 +176,8 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +                final float w = Math.min(getWidth() - dp(150), titleTextView[0].getTextWidth() + dp(44));
 +                final float cx = getWidth() / 2f + titleTextView[0].getTranslationX();
 +                final float titleCy = cy + titleTextView[0].getTranslationY();
-+                drawLikgramPill(canvas, cx - w / 2f, titleCy - h / 2f, cx + w / 2f, titleCy + h / 2f, a * titleAlpha);
++                final float ts = likgramTitleScale;
++                drawLikgramPill(canvas, cx - w * ts / 2f, titleCy - h * ts / 2f, cx + w * ts / 2f, titleCy + h * ts / 2f, a * titleAlpha * (0.6f + 0.4f * ts) / 1f);
 +            }
 +        }
 +        // menu pill (search + three dots share one pill, same height as the others)
@@ -178,7 +191,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
      public boolean doNotDrawGlassMenu;
      private boolean drawGlassTitle = true;
  
-@@ -2358,6 +2528,13 @@
+@@ -2358,6 +2541,13 @@
  
      @Override
      protected void dispatchDraw(Canvas canvas) {
@@ -192,7 +205,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
          final int p = dp(6);
          final int s = dp(46);
  
-@@ -2375,7 +2552,14 @@
+@@ -2375,7 +2565,14 @@
          final int t = getHeight() - (getCurrentActionBarHeight() + s) / 2 - p;
          final int b = t + s + p * 2;
  
@@ -208,7 +221,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
              int menuWidthWithPadding = menuWidth + ((hasForcedMenuWidth || hasForcedMenuMinWidth) ? (menuWidth > 0 ? p : 0) : (int) (p * animatorHasMenuItems.getFloatValue()));
              if (isTitleCentered()) {
                  menuWidthWithPadding = menuWidth > 0 ? (menuWidth + p) : 0;
-@@ -2439,6 +2623,10 @@
+@@ -2439,6 +2636,10 @@
              }
  
              glassDrawable.setBounds(left, t, right, b);
@@ -219,7 +232,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
              glassDrawable.draw(canvas);
          }
          final boolean fadeBackCounter = doNotDrawChild && hasBackButton && getBackPillCounterExtraWidth() > 0;
-@@ -2450,10 +2638,16 @@
+@@ -2450,10 +2651,16 @@
                  countLayout.setAlpha(Math.min(1f, extra / (float) fullWidth));
              }
              glassDrawableBack.setBounds(0, t, backPillWidth, b);
@@ -236,7 +249,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
              glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
              glassDrawableMenu.draw(canvas);
          }
-@@ -2736,7 +2930,7 @@
+@@ -2736,7 +2943,7 @@
      }
  
      private boolean isTitleCentered() {
@@ -245,9 +258,70 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
      }
  
      private boolean isAvatarAlignAllowed() {
+diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java	2026-12-16 15:27:43.004440768 +0700
++++ a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java	2026-12-16 15:27:56.552833248 +0700
+@@ -175,6 +175,29 @@
+         }
+     }
+ 
++    private final android.graphics.Paint likEdgePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
++
++    // Likgram: same soft shadow + hairline rim as the header pills
++    private void drawLikgramEdge(Canvas canvas) {
++        final float a = getAlpha() > 0 ? 1f : 0f;
++        if (a == 0 || getWidth() <= 0) {
++            return;
++        }
++        final boolean dark = org.telegram.messenger.AndroidUtilities.computePerceivedBrightness(Theme.getColor(Theme.key_windowBackgroundWhite)) < 0.5f;
++        final float inset = isSubButton ? dp(5.66f) : 0f;
++        final float cx = getWidth() / 2f, cy = getHeight() / 2f;
++        final float r = getWidth() / 2f - inset;
++        likEdgePaint.setStyle(android.graphics.Paint.Style.FILL);
++        for (int i = 4; i >= 1; i--) {
++            likEdgePaint.setColor(android.graphics.Color.argb(dark ? 22 : 12, 0, 0, 0));
++            canvas.drawCircle(cx, cy + dpf2(1.5f) + dpf2(i * 0.4f), r + dpf2(i * 0.8f), likEdgePaint);
++        }
++        likEdgePaint.setStyle(android.graphics.Paint.Style.STROKE);
++        likEdgePaint.setStrokeWidth(dpf2(0.7f));
++        likEdgePaint.setColor(dark ? android.graphics.Color.argb(70, 255, 255, 255) : android.graphics.Color.argb(40, 0, 0, 0));
++        canvas.drawCircle(cx, cy, r - dpf2(0.35f), likEdgePaint);
++    }
++
+     public static final int SIZE = 48;
+ 
+     public static FrameLayout.LayoutParams createSubButtonLayoutParams() {
+@@ -219,6 +242,7 @@
+ 
+     @Override
+     public void draw(@NonNull Canvas canvas) {
++        drawLikgramEdge(canvas);
+         if (iBlur3Background != null) {
+             iBlur3Background.draw(canvas);
+         }
+diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java	2026-12-16 15:27:43.598846127 +0700
++++ a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java	2026-12-16 15:27:56.552443718 +0700
+@@ -26,11 +26,11 @@
+                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTabs, r);
+                 return solveSrcColor(colorBg, colorTarget, alpha);
+             })
+-            .setStrokeColorTop(0x11000000, 0x06FFFFFF)
+-            .setStrokeColorBottom(0x20000000, 0x11FFFFFF)
+-            .setShadowColor(0x20000000, 0x04FFFFFF)
+-            .setShadowLayer(dpf2(2.667f), 0, dpf2(0.85f))
+-            .setStrokeWidth(dpf2(0.4f), dpf2(0.4f))
++            .setStrokeColorTop(0x22000000, 0x3CFFFFFF)
++            .setStrokeColorBottom(0x22000000, 0x3CFFFFFF)
++            .setShadowColor(0x38000000, 0x20000000)
++            .setShadowLayer(dpf2(5f), 0, dpf2(1.5f))
++            .setStrokeWidth(dpf2(0.7f), dpf2(0.7f))
+             .build();
+     }
+ 
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-15 15:58:23.346727690 +0700
-+++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-16 06:38:28.388774804 +0700
++++ a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-16 15:27:56.559068437 +0700
 @@ -3599,6 +3599,7 @@
  
                  actionBar.setTitle(actionBarDefaultTitle = getString(R.string.CG_AppName), statusDrawable, true);
@@ -256,7 +330,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/T
              }
              if (folderId == 0) {
                  actionBar.setSupportsHolidayImage(true);
-@@ -14665,6 +14666,10 @@
+@@ -14665,16 +14666,40 @@
          }
      }
  
@@ -267,7 +341,13 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/T
      private void drawHeaderShadow(Canvas canvas, int sy) {
          if (parentLayout == null || actionBar == null /*|| !actionBar.getCastShadows()*/) {
              return;
-@@ -14675,6 +14680,23 @@
+         }
+ 
+         final float headerShadowAlphaBase = Math.max(animatorShadowVisible.getFloatValue(), getRightSlidingProgress()) * (1f - searchAnimationProgress) * (1f - searchAnimationProgress);
++        if (actionBar.likgramPills) {
++            actionBar.setLikgramTitleScale(1f - 0.14f * headerShadowAlphaBase);
++        }
+         if (headerShadowAlphaBase == 0) {
              return;
          }
  
@@ -293,7 +373,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/T
  
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java	2026-12-15 15:58:23.347124730 +0700
-+++ b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java	2026-12-16 08:54:54.906499574 +0700
++++ a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java	2026-12-16 08:54:54.906499574 +0700
 @@ -316,6 +316,7 @@
          actionBar.setAllowOverlayTitle(true);
          actionBar.setUseContainerForTitles();
