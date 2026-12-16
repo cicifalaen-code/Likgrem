@@ -1,56 +1,36 @@
-# 🍒 Cherrygram
+<p align="center">
+  <img src="docs/likgram-logo.png" alt="Likgram" width="140">
+</p>
 
-Cherrygram is a third-party Telegram client with not many but useful modifications.
+<h1 align="center">Likgram</h1>
 
-This is an unofficial fork of the original [Telegram App for Android](https://github.com/DrKLO/Telegram).
+<p align="center">Klien Telegram pihak ketiga dengan tampilan kaca (liquid glass) ala iOS.</p>
 
-This repo contains the official source code for [Telegram App for Android](https://play.google.com/store/apps/details?id=org.telegram.messenger).
+---
 
-## Current Maintainers
+Likgram adalah fork tidak resmi dari [Cherrygram](https://github.com/arsLan4k1390/Cherrygram), yang sendiri adalah fork dari [Telegram untuk Android](https://github.com/DrKLO/Telegram). Likgram tidak berafiliasi dengan Telegram.
 
-- [arsLan4k1390](https://github.com/arsLan4k1390)
-- You? :)
+## Fitur tampilan
 
-## Contributors
+- Header dan tombol bergaya pill kaca, timbul dengan bayangan lembut dan garis tepi
+- Tab bar bawah dan tombol mengambang yang seragam
+- Tampilan konsisten di mode terang dan gelap
+- Font Inter yang bersih
+- Jalan di Android 9 ke atas
 
-- [arsLan4k1390](https://github.com/arsLan4k1390)
+## Unduh
 
+Ambil APK terbaru dari halaman [Actions](https://github.com/cicifalaen-code/Likgrem/actions) (artifact `apk`) atau dari menu Releases jika tersedia.
 
-## Discussion
+## Build
 
-Join the [Cherrygram official channel](https://t.me/cherrygram)
+APK dibangun otomatis lewat GitHub Actions (`.github/workflows/build.yml`). Perubahan tampilan ada di `.github/patches/`.
 
-Join the [Cherrygram official group](https://t.me/CherrygramSupport)
+## Lisensi dan kredit
 
+Proyek ini mengikuti lisensi GPL seperti induknya, dan kode sumbernya tetap terbuka.
 
-## API, Protocol documentation
-
-Telegram API manuals: https://core.telegram.org/api
-
-MTproto protocol manuals: https://core.telegram.org/mtproto
-
-
-## Compilation Guide
-
-You will require Android Studio 2025.1.4, Android NDK 27.2.12479018 and Android SDK 36.
-
-1. Clone the Cherrygram source code with its submodules:
-   ```bash
-   git clone --recursive --shallow-submodules https://github.com/arslan4k1390/Cherrygram.git Cherrygram
-   ```
-   In case you forgot the `--recursive` flag, change to the `Telegram` directory and run:
-   ```bash
-   git submodule init && git submodule update --init --recursive --depth=1
-   ```
-2. Switch to `main_Reproducible_Builds` branch and follow the instructions listed in `README.md`
-3. Fill out storeFile, storePassword, keyAlias, keyPassword in all module build.gradle files (TMessagesProj_App, TMessagesProj_AppHuawei, TMessagesProj_AppStandalone) to sign your app.
-4. Go to https://console.firebase.google.com/, create two android apps with application IDs uz.unnarsx.cherrygram and uz.unnarsx.cherrygram.beta, enable Firebase Messaging and download `google-services.json`, which should be copied into `TMessagesProj` folder.
-5. Open the project in the Studio (note that it should be opened, NOT imported).
-6. Fill out values in `TMessagesProj/src/main/java/uz/unnarsx/cherrygram/Extra.kt` – each variable contains a link explaining where to get the required data.
-7. You are ready to compile and use Cherrygram.
-
-
-## Thanks to:
-- [Catogram](https://github.com/Catogram/Catogram) and [Nekogram](https://gitlab.com/Nekogram/Nekogram)
-- [exteraGram](https://github.com/exteraSquad/exteraGram) and [OwlGram](https://github.com/OwlGramDev/OwlGram)
-- [Telegraher](https://github.com/nikitasius/Telegraher) and [Telegram Monet](https://github.com/c3r5b8/Telegram-Monet)
+Terima kasih kepada:
+- [Cherrygram](https://github.com/arsLan4k1390/Cherrygram) oleh arsLan4k1390
+- [Telegram untuk Android](https://github.com/DrKLO/Telegram)
+- [Catogram](https://github.com/Catogram/Catogram), [Nekogram](https://gitlab.com/Nekogram/Nekogram), [exteraGram](https://github.com/exteraSquad/exteraGram), [OwlGram](https://github.com/OwlGramDev/OwlGram), [Telegraher](https://github.com/nikitasius/Telegraher), dan [Telegram Monet](https://github.com/c3r5b8/Telegram-Monet)
