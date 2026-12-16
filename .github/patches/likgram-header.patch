@@ -258,6 +258,30 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
      }
  
      private boolean isAvatarAlignAllowed() {
+diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java	2026-12-16 18:35:53.466233636 +0700
++++ a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java	2026-12-16 18:35:53.536185405 +0700
+@@ -133,6 +133,7 @@
+ 
+         private int backgroundColor = Color.WHITE;
+         protected Drawable backgroundDrawable;
++        private final Paint likRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+ 
+         private boolean fitItems;
+         private final Theme.ResourcesProvider resourcesProvider;
+@@ -551,6 +552,12 @@
+                     if (rounded_corners) {
+                         var pd = dp(cornerRadius != 0 ? cornerRadius : 12);
+                         canvas.drawRoundRect(AndroidUtilities.rectTmp2.left + bgPaddings.left, AndroidUtilities.rectTmp2.top + bgPaddings.top, AndroidUtilities.rectTmp2.right - bgPaddings.right, AndroidUtilities.rectTmp2.bottom - bgPaddings.top, pd, pd, roundedBackgroundPaint);
++                        // Likgram: hairline rim like the header pills
++                        likRimPaint.setStyle(Paint.Style.STROKE);
++                        likRimPaint.setStrokeWidth(AndroidUtilities.dpf2(0.7f));
++                        likRimPaint.setColor(AndroidUtilities.computePerceivedBrightness(getThemedColor(Theme.key_actionBarDefaultSubmenuBackground)) < 0.5f ? 0x3CFFFFFF : 0x26000000);
++                        final float rh = AndroidUtilities.dpf2(0.35f);
++                        canvas.drawRoundRect(AndroidUtilities.rectTmp2.left + bgPaddings.left + rh, AndroidUtilities.rectTmp2.top + bgPaddings.top + rh, AndroidUtilities.rectTmp2.right - bgPaddings.right - rh, AndroidUtilities.rectTmp2.bottom - bgPaddings.top - rh, pd, pd, likRimPaint);
+                         backgroundDrawable.setBounds(AndroidUtilities.rectTmp2);
+                     } else {
+                         backgroundDrawable.setBounds(AndroidUtilities.rectTmp2);
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java	2026-12-16 15:27:43.004440768 +0700
 +++ a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java	2026-12-16 15:27:56.552833248 +0700
