@@ -9376,6 +9376,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         onlineY = avatarBottom + AndroidUtilities.dp(24) + (float) Math.floor(11 * AndroidUtilities.density) * diff;
     }
 
+    @Override
+    protected RecyclerListView getListViewForSimpleGlass() {
+        return listView;
+    }
+
     public RecyclerListView getListView() {
         return listView;
     }
