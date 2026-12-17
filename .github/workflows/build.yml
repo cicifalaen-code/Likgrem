@@ -188,6 +188,9 @@ jobs:
             s/(var CG_GITHUB_URL = ")[^"]*/${1}https:\/\/github.com\/cicifalaen-code\/Likgrem/;
             s/(const val Cherrygram_Support = )\d+L/${1}0L/;
           ' $K
+          # Deskripsi di halaman About (semua bahasa)
+          find TMessagesProj/src -path '*values*' -name 'cg_strings.xml' | xargs -r perl -pi -e 's#(<string name="CGP_About_Desc">)[^<]*(</string>)#${1}Telegram dengan tampilan kaca ala iOS. Ketuk untuk melihat info dan fitur.${2}#'
+          grep -rn 'CGP_About_Desc' TMessagesProj/src --include=cg_strings.xml | head -3
           grep -n 'likgramm\|likgramchat\|Likgrem\|Cherrygram_Support' $K
           if grep -n 'CherrygramAPKs\|"cherrygram"\|CherrygramSupport' $K | grep -v '^[0-9]*: *//'; then
             echo "Masih ada tautan Cherrygram di Constants.kt, build dihentikan"
