@@ -187,6 +187,7 @@ jobs:
             s/(var CG_CROWDIN_URL = ")[^"]*/${1}https:\/\/github.com\/cicifalaen-code\/Likgrem/;
             s/(var CG_GITHUB_URL = ")[^"]*/${1}https:\/\/github.com\/cicifalaen-code\/Likgrem/;
             s/(const val Cherrygram_Support = )\d+L/${1}0L/;
+            s/(const val Cherrygram_(?:Channel|APKs|Beta|Archive) = )\d+L/${1}0L/;
           ' $K
           # Sisa teks "Cherrygram" di dalam string kode (bukan URL, package, atau nama identifier)
           grep -rlE 'Cherrygram' TMessagesProj/src/main/java --include=*.java --include=*.kt | xargs -r perl -pi -e 'if (/"/ && !/^\s*(import|package)\b/ && !/https?:|t\.me|github\.com|crowdin|uz\.unnarsx/) { s/(?<![\w\/.\@#:-])Cherrygram(?![\w\/.-])/Likgram/g }'
