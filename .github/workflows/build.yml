@@ -169,6 +169,31 @@ jobs:
           sed -i 's|include "arm64-v8a", "armeabi-v7a"|include "arm64-v8a"|' $G
           sed -i 's|universalApk true|universalApk false|' $G
 
+      - name: Tautan channel dan grup Likgram
+        run: |
+          K=TMessagesProj/src/main/java/uz/unnarsx/cherrygram/misc/Constants.kt
+          perl -pi -e '
+            s/(var CG_AUTHOR = ")[^"]*/${1}Updates: \@likgramm/;
+            s/(var CG_CHANNEL_USERNAME = ")[^"]*/${1}likgramm/;
+            s/(var CG_CHANNEL_URL = ")[^"]*/${1}https:\/\/t.me\/likgramm/;
+            s/(var CG_APKS_CHANNEL_USERNAME = ")[^"]*/${1}likgramm/;
+            s/(var CG_APKS_CHANNEL_URL = ")[^"]*/${1}https:\/\/t.me\/likgramm/;
+            s/(var CG_BETA_APKS_CHANNEL_USERNAME = ")[^"]*/${1}likgramm/;
+            s/(var CG_BETA_APKS_CHANNEL_URL = ")[^"]*/${1}https:\/\/t.me\/likgramm/;
+            s/(var CG_CHAT_USERNAME = ")[^"]*/${1}likgramchat/;
+            s/(var CG_CHAT_URL = ")[^"]*/${1}https:\/\/t.me\/likgramchat/;
+            s/(var CG_OFFTOPIC_CHAT_USERNAME = ")[^"]*/${1}likgramchat/;
+            s/(var CG_PRIVACY_URL = ")[^"]*/${1}https:\/\/telegram.org\/privacy/;
+            s/(var CG_CROWDIN_URL = ")[^"]*/${1}https:\/\/github.com\/cicifalaen-code\/Likgrem/;
+            s/(var CG_GITHUB_URL = ")[^"]*/${1}https:\/\/github.com\/cicifalaen-code\/Likgrem/;
+            s/(const val Cherrygram_Support = )\d+L/${1}0L/;
+          ' $K
+          grep -n 'likgramm\|likgramchat\|Likgrem\|Cherrygram_Support' $K
+          if grep -n 'CherrygramAPKs\|"cherrygram"\|CherrygramSupport' $K | grep -v '^[0-9]*: *//'; then
+            echo "Masih ada tautan Cherrygram di Constants.kt, build dihentikan"
+            exit 1
+          fi
+
       - name: Sisa teks backup dan laporan crash
         run: |
           C=TMessagesProj/src/main/java/uz/unnarsx/cherrygram/core
