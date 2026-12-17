@@ -200,6 +200,34 @@ jobs:
             exit 1
           fi
 
+      - name: Hapus halaman donasi Cherrygram
+        run: |
+          python3 - <<'PY'
+          import re
+          base = "TMessagesProj/src/main/java/uz/unnarsx/cherrygram/preferences/"
+
+          # 1. Hilangkan baris Support dan Alternative Support dari menu pengaturan
+          p = base + "CGPreferencesEntry.java"
+          s = open(p, encoding="utf-8").read()
+          a = s.index("        items.add(UItem.asHeader(getString(R.string.DP_Support)));")
+          b = s.index("        if (CherrygramFirebaseConfig.INSTANCE.getShowProxyInSettings()", a)
+          s = s[:a] + s[b:]
+          open(p, "w", encoding="utf-8").write(s)
+
+          # 2. Semua jalan masuk ke halaman donasi dan support (deeplink, dialog) dimatikan
+          p = base + "CherrygramPreferencesNavigator.kt"
+          s = open(p, encoding="utf-8").read()
+          old1 = "DonatesPreferencesEntry().forceShowDonates(force).also(fragment::presentFragment)"
+          old2 = "AlternativeSupportScreen().also(fragment::presentFragment)"
+          assert s.count(old1) == 1 and s.count(old2) == 1
+          s = s.replace(old1, "fragment").replace(old2, "fragment")
+          open(p, "w", encoding="utf-8").write(s)
+          print("Halaman donasi dimatikan")
+          PY
+          grep -c "DP_Support" TMessagesProj/src/main/java/uz/unnarsx/cherrygram/preferences/CGPreferencesEntry.java || true
+          sed -i 's#https://arslan4k1390.github.io/cherrygram/donation-terms#https://github.com/cicifalaen-code/Likgrem#' TMessagesProj/src/main/java/uz/unnarsx/cherrygram/misc/Constants.kt
+          find TMessagesProj/src -path '*values*' -name 'cg_strings.xml' | xargs -r perl -pi -e 's/Cherry Settings/Likgram Settings/g; s/ made Cherry happy/ made Likgram happy/g'
+
       - name: Sisa teks backup dan laporan crash
         run: |
           C=TMessagesProj/src/main/java/uz/unnarsx/cherrygram/core
