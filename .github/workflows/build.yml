@@ -188,6 +188,8 @@ jobs:
             s/(var CG_GITHUB_URL = ")[^"]*/${1}https:\/\/github.com\/cicifalaen-code\/Likgrem/;
             s/(const val Cherrygram_Support = )\d+L/${1}0L/;
           ' $K
+          # Sisa teks "Cherrygram" di dalam string kode (bukan URL, package, atau nama identifier)
+          grep -rlE 'Cherrygram' TMessagesProj/src/main/java --include=*.java --include=*.kt | xargs -r perl -pi -e 'if (/"/ && !/^\s*(import|package)\b/ && !/https?:|t\.me|github\.com|crowdin|uz\.unnarsx/) { s/(?<![\w\/.\@#:-])Cherrygram(?![\w\/.-])/Likgram/g }'
           # Deskripsi di halaman About (semua bahasa)
           find TMessagesProj/src -path '*values*' -name 'cg_strings.xml' | xargs -r perl -pi -e 's#(<string name="CGP_About_Desc">)[^<]*(</string>)#${1}Telegram dengan tampilan kaca ala iOS. Ketuk untuk melihat info dan fitur.${2}#'
           grep -rn 'CGP_About_Desc' TMessagesProj/src --include=cg_strings.xml | head -3
