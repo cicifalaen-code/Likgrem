@@ -1,7 +1,7 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
-@@ -45,11 +45,13 @@
+@@ -45,9 +45,11 @@
      public static BlurredBackgroundProvider tabsPanelNoShadow(Theme.ResourcesProvider resourcesProvider) {
          return new BlurredBackgroundProviderBuilder(resourcesProvider)
              .setBackgroundColor((r, isDark) ->
@@ -16,7 +16,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawab
 +            .setStrokeWidth(dpf2(0.55f), dpf2(0.55f))
              .build();
      }
-@@ -100,10 +102,10 @@
+@@ -100,11 +102,12 @@
      public static BlurredBackgroundProvider scrimMenuBackground(Theme.ResourcesProvider resourcesProvider) {
          return new BlurredBackgroundProviderBuilder(resourcesProvider)
              .setBackgroundColor((r, isDark) ->
@@ -34,7 +34,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawab
              .setStrokeWidth(dpf2(2 / 3f), dpf2(2 / 3f))
              .build();
      }
-@@ -116,8 +118,8 @@
+@@ -116,11 +118,11 @@
                  .setBackgroundColor((r, isDark) -> {
 -                    final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
 +                    final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.68f : 0.76f;
@@ -52,7 +52,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawab
 +                .setShadowLayer(dpf2(5f), 0, dpf2(1.2f))
 +                .setStrokeWidth(dpf2(0.65f), dpf2(0.65f))
                  .build();
-@@ -229,13 +231,13 @@
+@@ -229,9 +231,10 @@
      public static BlurredBackgroundProvider frostedSheet(Theme.ResourcesProvider resourcesProvider) {
          return new BlurredBackgroundProviderBuilder(resourcesProvider)
 -            .setBackgroundColor((r, isDark) -> Theme.multAlpha(Theme.getColor(Theme.key_dialogBackground, r), isDark ? 0.82f : 0.78f))
@@ -88,7 +88,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawab
 -                .setStrokeWidth(0, 0)
 +                .setStrokeWidth(dpf2(0.5f), dpf2(0.5f))
                  .build();
-@@ -279,11 +281,11 @@
+@@ -279,13 +281,13 @@
      public static BlurredBackgroundProvider bulletin(Theme.ResourcesProvider resourcesProvider) {
          return new BlurredBackgroundProviderBuilder(resourcesProvider)
              .setBackgroundColor((r, isDark) -> {
@@ -107,7 +107,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawab
 -            .setStrokeWidth(dpf2(0.5f), dpf2(0.5f))
 +            .setStrokeWidth(dpf2(0.7f), dpf2(0.7f))
              .build();
-@@ -386,11 +388,11 @@
+@@ -386,10 +388,11 @@
      public static BlurredBackgroundProvider premiumButton(Theme.ResourcesProvider resourcesProvider) {
          return new BlurredBackgroundProviderBuilder(resourcesProvider)
              .setBackgroundColor((r, isDark) ->
