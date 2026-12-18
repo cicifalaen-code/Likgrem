@@ -16,24 +16,6 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawab
 +            .setStrokeWidth(dpf2(0.55f), dpf2(0.55f))
              .build();
      }
-@@ -100,11 +102,12 @@
-     public static BlurredBackgroundProvider scrimMenuBackground(Theme.ResourcesProvider resourcesProvider) {
-         return new BlurredBackgroundProviderBuilder(resourcesProvider)
-             .setBackgroundColor((r, isDark) ->
--                Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, r), isDark ? 0.85f : 0.825f))
--            .setStrokeColorTop(0x44FFFFFF, 0)
--            .setStrokeColorBottom(0x22FFFFFF, 0)
--            .setShadowColor(0x26000000, 0)
--            .setShadowLayer(dpf2(4f), 0, 0)
-+                Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, r),
-+                    LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? (isDark ? 0.70f : 0.66f) : (isDark ? 0.85f : 0.825f)))
-+            .setStrokeColorTop(0x66FFFFFF, 0x22FFFFFF)
-+            .setStrokeColorBottom(0x28FFFFFF, 0x16FFFFFF)
-+            .setShadowColor(0x42000000, 0x12000000)
-+            .setShadowLayer(dpf2(7f), 0, dpf2(1.2f))
-             .setStrokeWidth(dpf2(2 / 3f), dpf2(2 / 3f))
-             .build();
-     }
 @@ -116,11 +118,11 @@
                  .setBackgroundColor((r, isDark) -> {
 -                    final float alpha = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f;
@@ -52,23 +34,6 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawab
 +                .setShadowLayer(dpf2(5f), 0, dpf2(1.2f))
 +                .setStrokeWidth(dpf2(0.65f), dpf2(0.65f))
                  .build();
-@@ -229,9 +231,10 @@
-     public static BlurredBackgroundProvider frostedSheet(Theme.ResourcesProvider resourcesProvider) {
-         return new BlurredBackgroundProviderBuilder(resourcesProvider)
--            .setBackgroundColor((r, isDark) -> Theme.multAlpha(Theme.getColor(Theme.key_dialogBackground, r), isDark ? 0.82f : 0.78f))
--            .setStrokeColorTop(0xFFFFFFFF, 0x20FFFFFF)
--            .setStrokeColorBottom(0, 0)
--            .setShadowColor(0x16333333, 0)
--            .setShadowLayer(dpf2(24 / 3f), 0, -dpf2(2f / 3f))
--            .setStrokeWidth(dpf2(0.55f), 0)
-+            .setBackgroundColor((r, isDark) -> Theme.multAlpha(Theme.getColor(Theme.key_dialogBackground, r),
-+                LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? (isDark ? 0.68f : 0.62f) : (isDark ? 0.82f : 0.78f)))
-+            .setStrokeColorTop(0x66FFFFFF, 0x44FFFFFF)
-+            .setStrokeColorBottom(0x22000000, 0x22FFFFFF)
-+            .setShadowColor(0x30333333, 0x18000000)
-+            .setShadowLayer(dpf2(9f), 0, -dpf2(1f))
-+            .setStrokeWidth(dpf2(0.75f), dpf2(0.55f))
-             .build();
 @@ -264,13 +266,13 @@
      public static BlurredBackgroundProvider topPanelChatActivitySearchListBg(Theme.ResourcesProvider resourcesProvider) {
          return new BlurredBackgroundProviderBuilder(resourcesProvider)
