@@ -277,13 +277,15 @@ jobs:
           echo "--- sisa string Cherrygram di kode ---"
           grep -rnE '"[^"]*Cherrygram[^"]*"' $S/java | grep -v -E 'github|t\.me|http' | head -60 || true
 
-      - name: Perbaiki lokasi modul jlatexmath Cherrygram 11.7.0
+      - name: Inisialisasi dan perbaiki modul jlatexmath Cherrygram 11.7.0
         run: |
           set -e
+          git submodule sync -- TMessagesProj_Modules/jlatexmath
+          git submodule update --init --recursive -- TMessagesProj_Modules/jlatexmath
+          test -f TMessagesProj_Modules/jlatexmath/build.gradle
           grep -q 'TMessagesProj_Modules/jlatexmath/jlatexmath' settings.gradle
           sed -i 's#TMessagesProj_Modules/jlatexmath/jlatexmath#TMessagesProj_Modules/jlatexmath#' settings.gradle
-          test -f TMessagesProj_Modules/jlatexmath/build.gradle
-          echo "Lokasi modul jlatexmath sudah sesuai dengan submodule upstream"
+          echo "Submodule jlatexmath aktif dan lokasi modul sudah diperbaiki"
 
       - name: Build
         env:
