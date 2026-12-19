@@ -14,8 +14,16 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: arsLan4k1390/Cherrygram
-          ref: f7d7a9a77af2c556b66f5251dbb09e1a663b676f
+          ref: f75b64086bcafd5ffb1b1976e7762c69b80d9bc7
           submodules: recursive
+
+      - name: Lengkapi modul jlatexmath (hilang di repo upstream)
+        run: |
+          if [ ! -d TMessagesProj_Modules/jlatexmath/jlatexmath ]; then
+            rm -rf TMessagesProj_Modules/jlatexmath
+            git clone --depth 1 https://github.com/dkaraush/jlatexmath-android.git TMessagesProj_Modules/jlatexmath
+          fi
+          ls TMessagesProj_Modules/jlatexmath
 
       - name: Ambil file dari repo sendiri
         uses: actions/checkout@v4
