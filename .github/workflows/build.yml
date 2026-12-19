@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - dev
+      - update/cherrygram-11.7.0-build-fix
 
 jobs:
   build:
