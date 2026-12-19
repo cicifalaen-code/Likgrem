@@ -1,7 +1,7 @@
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
---- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-15 15:58:23.347047214 +0700
-+++ a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java	2026-12-16 19:53:14.301162872 +0700
-@@ -2346,6 +2346,179 @@
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
+@@ -2601,6 +2601,179 @@
          }
      }
  
@@ -180,8 +180,8 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +
      public boolean doNotDrawGlassMenu;
      private boolean drawGlassTitle = true;
- 
-@@ -2358,6 +2531,13 @@
+     private boolean crossfadeGlassTitle, crossfadeGlassBack, crossfadeGlassMenu;
+@@ -2624,6 +2797,13 @@
  
      @Override
      protected void dispatchDraw(Canvas canvas) {
@@ -192,54 +192,61 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
 +        if (likgramEdgeAllowed() && glassDrawable != null && likgramLogo != null && likgramLogo.getVisibility() == View.VISIBLE) {
 +            drawLikgramGlassEdge(canvas, likgramLogo.getLeft(), likgramLogo.getTop(), likgramLogo.getRight(), likgramLogo.getBottom(), likgramLogo.getAlpha());
 +        }
-         final int p = dp(6);
-         final int s = dp(46);
+         if (drawSectionsBackground) {
+             final int color = Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundGray), customHeaderAlpha / 255f);
  
-@@ -2375,7 +2555,14 @@
-         final int t = getHeight() - (getCurrentActionBarHeight() + s) / 2 - p;
+@@ -2675,7 +2855,14 @@
+         final int t = getHeight() - extraHeight - (getCurrentActionBarHeight() + s) / 2 - p;
          final int b = t + s + p * 2;
  
 -        if (glassDrawable != null && !glassOnlyBack && drawGlassTitle) {
 +        float titleGlassAlpha = 1f;
-+        if (likgramEdgeAllowed() && titleTextView[0] != null) {
++        if (likgramEdgeAllowed() && chatAvatarContainer == null && chatAvatarContainer2 == null && titleTextView[0] != null) {
 +            // e.g. Settings: the title (and so its pill) appears only after the list is scrolled
 +            titleGlassAlpha = titleTextView[0].getVisibility() == View.VISIBLE && titleTextView[0].getTextWidth() > 0
 +                    ? Math.min(1f, titleTextView[0].getAlpha() * (titlesContainer != null ? titlesContainer.getAlpha() : 1f))
 +                    : 0f;
 +        }
 +        if (glassDrawable != null && !glassOnlyBack && drawGlassTitle && titleGlassAlpha > 0.01f) {
-             int menuWidthWithPadding = menuWidth + ((hasForcedMenuWidth || hasForcedMenuMinWidth) ? (menuWidth > 0 ? p : 0) : (int) (p * animatorHasMenuItems.getFloatValue()));
-             if (isTitleCentered()) {
-                 menuWidthWithPadding = menuWidth > 0 ? (menuWidth + p) : 0;
-@@ -2439,6 +2626,10 @@
-             }
+             if (centerTitleAndGlass && titleTextView[0] != null && titleTextView[0].getVisibility() == View.VISIBLE) {
+                 int titleWidth = (int) Math.ceil(titleTextView[0].getTextWidth()) + p * 2 + dp(48);
+                 int titleLeft = (getWidth() - titleWidth) / 2 + Math.round(titleTextView[0].getTranslationX());
+@@ -2747,10 +2934,14 @@
+                 }
  
-             glassDrawable.setBounds(left, t, right, b);
-+            glassDrawable.setAlpha((int) (255 * titleGlassAlpha));
-+            if (likgramEdgeAllowed()) {
-+                drawLikgramGlassEdge(canvas, left + p, t + p, right - p, b - p, titleGlassAlpha);
-+            }
-             glassDrawable.draw(canvas);
-         }
-         final boolean fadeBackCounter = doNotDrawChild && hasBackButton && getBackPillCounterExtraWidth() > 0;
-@@ -2450,10 +2641,16 @@
-                 countLayout.setAlpha(Math.min(1f, extra / (float) fullWidth));
+                 glassDrawable.setBounds(left, t, right, b);
++                glassDrawable.setAlpha((int) (255 * titleGlassAlpha));
+                 if (inCrossfade) {
+                     crossfadeGlassTitle = true;
+                 } else {
+                     if (!doNotDrawCenterGlass) {
++                        if (likgramEdgeAllowed()) {
++                            drawLikgramGlassEdge(canvas, left + p, t + p, right - p, b - p, titleGlassAlpha);
++                        }
+                         glassDrawable.draw(canvas);
+                     }
+                 }
+@@ -2768,6 +2959,9 @@
+             if (inCrossfade) {
+                 crossfadeGlassBack = true;
+             } else {
++                if (likgramEdgeAllowed()) {
++                    drawLikgramGlassEdge(canvas, p, t + p, backPillWidth - p, b - p, 1f);
++                }
+                 glassDrawableBack.draw(canvas);
              }
-             glassDrawableBack.setBounds(0, t, backPillWidth, b);
-+            if (likgramEdgeAllowed()) {
-+                drawLikgramGlassEdge(canvas, p, t + p, backPillWidth - p, b - p, 1f);
-+            }
-             glassDrawableBack.draw(canvas);
          }
-         if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu) {
-             glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
-+            if (likgramEdgeAllowed()) {
-+                drawLikgramGlassEdge(canvas, getWidth() - Math.max(s, menuWidth) - p, t + p, getWidth() - p, b - p, hasForcedMenuWidth || isTitleCentered() ? 1f : animatorHasMenuItems.getFloatValue());
-+            }
-             glassDrawableMenu.setAlpha(hasForcedMenuWidth || isTitleCentered() ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
-             glassDrawableMenu.draw(canvas);
+@@ -2777,6 +2971,9 @@
+             if (inCrossfade) {
+                 crossfadeGlassMenu = true;
+             } else {
++                if (likgramEdgeAllowed()) {
++                    drawLikgramGlassEdge(canvas, getWidth() - Math.max(s, menuWidth) - p, t + p, getWidth() - p, b - p, hasForcedMenuWidth || isTitleCentered() ? 1f : animatorHasMenuItems.getFloatValue());
++                }
+                 glassDrawableMenu.draw(canvas);
+             }
          }
-@@ -2736,7 +2933,7 @@
+@@ -3106,7 +3303,7 @@
      }
  
      private boolean isTitleCentered() {
@@ -249,8 +256,8 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBar.java
  
      private boolean isAvatarAlignAllowed() {
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
---- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java	2026-12-16 18:35:53.466233636 +0700
-+++ a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java	2026-12-16 18:35:53.536185405 +0700
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopupWindow.java
 @@ -133,6 +133,7 @@
  
          private int backgroundColor = Color.WHITE;
@@ -259,7 +266,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopup
  
          private boolean fitItems;
          private final Theme.ResourcesProvider resourcesProvider;
-@@ -551,6 +552,12 @@
+@@ -553,6 +554,12 @@
                      if (rounded_corners) {
                          var pd = dp(cornerRadius != 0 ? cornerRadius : 12);
                          canvas.drawRoundRect(AndroidUtilities.rectTmp2.left + bgPaddings.left, AndroidUtilities.rectTmp2.top + bgPaddings.top, AndroidUtilities.rectTmp2.right - bgPaddings.right, AndroidUtilities.rectTmp2.bottom - bgPaddings.top, pd, pd, roundedBackgroundPaint);
@@ -273,9 +280,9 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarPopup
                      } else {
                          backgroundDrawable.setBounds(AndroidUtilities.rectTmp2);
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java
---- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java	2026-12-16 15:27:43.004440768 +0700
-+++ a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java	2026-12-16 15:27:56.552833248 +0700
-@@ -175,6 +175,29 @@
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloatingButton.java
+@@ -220,6 +220,29 @@
          }
      }
  
@@ -305,7 +312,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloat
      public static final int SIZE = 48;
  
      public static FrameLayout.LayoutParams createSubButtonLayoutParams() {
-@@ -219,6 +242,7 @@
+@@ -264,6 +287,7 @@
  
      @Override
      public void draw(@NonNull Canvas canvas) {
@@ -314,8 +321,8 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/Components/FragmentFloat
              iBlur3Background.draw(canvas);
          }
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
---- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java	2026-12-16 15:27:43.598846127 +0700
-+++ a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java	2026-12-16 15:27:56.552443718 +0700
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
 @@ -26,11 +26,11 @@
                  final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTabs, r);
                  return solveSrcColor(colorBg, colorTarget, alpha);
@@ -334,9 +341,9 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawabl
      }
  
 diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
---- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-15 15:58:23.346727690 +0700
-+++ a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java	2026-12-16 16:16:38.481150582 +0700
-@@ -3599,6 +3599,7 @@
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -3521,6 +3521,7 @@
  
                  actionBar.setTitle(actionBarDefaultTitle = getString(R.string.CG_AppName), statusDrawable, true);
                  updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
@@ -344,7 +351,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/T
              }
              if (folderId == 0) {
                  actionBar.setSupportsHolidayImage(true);
-@@ -14665,6 +14666,10 @@
+@@ -14537,6 +14538,10 @@
          }
      }
  
@@ -355,7 +362,7 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/T
      private void drawHeaderShadow(Canvas canvas, int sy) {
          if (parentLayout == null || actionBar == null /*|| !actionBar.getCastShadows()*/) {
              return;
-@@ -14675,6 +14680,23 @@
+@@ -14547,6 +14552,23 @@
              return;
          }
  
@@ -379,22 +386,3 @@ diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/T
          float headerShadowAlpha = 0;
          int headerShadowY = -1;
  
-diff -ruN a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
---- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java	2026-12-15 15:58:23.347124730 +0700
-+++ a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java	2026-12-16 08:54:54.906499574 +0700
-@@ -316,6 +316,7 @@
-         actionBar.setAllowOverlayTitle(true);
-         actionBar.setUseContainerForTitles();
-         actionBar.setTitle(getString(R.string.Settings), null, true);
-+        actionBar.setupLikgramPills();
-         actionBar.setAdditionalTextLeft(-dp(4));
-         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
-             @Override
-@@ -2541,6 +2542,7 @@
-             leftButtonIsBack = back;
-             button.setImageResource(back ? R.drawable.ic_ab_back : R.drawable.outline_header_qr_24);
-             button.setContentDescription(getString(back ? R.string.AccDescrGoBack : R.string.QrCode));
-+            button.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteBlackText), PorterDuff.Mode.SRC_IN));
-         }
-         final float f = Math.abs(searchVisible * 2f - 1f);
-         button.setVisibility(View.VISIBLE);
