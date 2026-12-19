@@ -17,13 +17,22 @@ jobs:
           ref: f75b64086bcafd5ffb1b1976e7762c69b80d9bc7
           submodules: recursive
 
-      - name: Lengkapi modul jlatexmath (hilang di repo upstream)
+      - name: Lengkapi submodul yang kosong atau hilang di repo upstream
         run: |
+          git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | while read key path; do
+            url=$(git config -f .gitmodules --get "${key%.path}.url")
+            if [ -z "$(ls -A "$path" 2>/dev/null)" ]; then
+              echo "KOSONG: $path -> clone $url"
+              rm -rf "$path"
+              git clone --depth 1 "$url" "$path" || echo "GAGAL clone $url"
+            fi
+          done
           if [ ! -d TMessagesProj_Modules/jlatexmath/jlatexmath ]; then
             rm -rf TMessagesProj_Modules/jlatexmath
             git clone --depth 1 https://github.com/dkaraush/jlatexmath-android.git TMessagesProj_Modules/jlatexmath
           fi
-          ls TMessagesProj_Modules/jlatexmath
+          ls TMessagesProj/jni/third_party/sframe | head
+          ls TMessagesProj/jni/third_party/sframe/cmake 2>&1 | head
 
       - name: Ambil file dari repo sendiri
         uses: actions/checkout@v4
