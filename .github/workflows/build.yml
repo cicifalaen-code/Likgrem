@@ -24,7 +24,13 @@ jobs:
             if [ -z "$(ls -A "$path" 2>/dev/null)" ]; then
               echo "KOSONG: $path -> clone $url"
               rm -rf "$path"
-              git clone --depth 1 "$url" "$path" || echo "GAGAL clone $url"
+              sha=$(git ls-tree HEAD "$path" | awk '$2=="commit"{print $3}')
+              echo "  commit yang diminta repo: ${sha:-tidak ada}"
+              git clone "$url" "$path" || echo "GAGAL clone $url"
+              if [ -n "$sha" ]; then
+                git -C "$path" checkout "$sha" 2>&1 || { git -C "$path" fetch origin "$sha" && git -C "$path" checkout "$sha"; } || echo "  pakai HEAD terbaru untuk $path"
+              fi
+              git -C "$path" submodule update --init --recursive 2>&1 | tail -2
             fi
           done
           if [ ! -d TMessagesProj_Modules/jlatexmath/jlatexmath ]; then
