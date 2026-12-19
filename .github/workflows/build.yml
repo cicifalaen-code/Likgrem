@@ -228,6 +228,13 @@ jobs:
           sed -i 's#https://arslan4k1390.github.io/cherrygram/donation-terms#https://github.com/cicifalaen-code/Likgrem#' TMessagesProj/src/main/java/uz/unnarsx/cherrygram/misc/Constants.kt
           find TMessagesProj/src -path '*values*' -name 'cg_strings.xml' | xargs -r perl -pi -e 's/Cherry Settings/Likgram Settings/g; s/ made Cherry happy/ made Likgram happy/g'
 
+      - name: Salju di header aktif secara bawaan
+        run: |
+          C=TMessagesProj/src/main/java/uz/unnarsx/cherrygram/core/configs/CherrygramAppearanceConfig.kt
+          sed -i 's/("AP_DrawSnowInActionBar", false \&\& SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE)/("AP_DrawSnowInActionBar", true)/' $C
+          grep -n 'AP_DrawSnowInActionBar' $C
+          grep -q '"AP_DrawSnowInActionBar", true)' $C || { echo "Patch salju GAGAL, build dihentikan"; exit 1; }
+
       - name: Sisa teks backup dan laporan crash
         run: |
           C=TMessagesProj/src/main/java/uz/unnarsx/cherrygram/core
