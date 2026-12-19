@@ -17,28 +17,29 @@ jobs:
           ref: f75b64086bcafd5ffb1b1976e7762c69b80d9bc7
           submodules: recursive
 
-      - name: Lengkapi submodul yang kosong atau hilang di repo upstream
+      - name: Samakan submodul dengan Telegram resmi 13.4.6
         run: |
+          # Repo Cherrygram tidak menyertakan sebagian submodul, jadi commit-nya diambil dari Telegram resmi (13.4.6)
+          git clone -q --filter=blob:none --no-checkout --depth 1 https://github.com/DrKLO/Telegram.git /tmp/tgref
+          git -C /tmp/tgref log -1 --format='Telegram resmi: %h %s'
           git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | while read key path; do
             url=$(git config -f .gitmodules --get "${key%.path}.url")
-            if [ -z "$(ls -A "$path" 2>/dev/null)" ]; then
-              echo "KOSONG: $path -> clone $url"
+            sha=$(git -C /tmp/tgref ls-tree HEAD "$path" | awk '$2=="commit"{print $3}')
+            [ -z "$sha" ] && continue
+            cur=$(git -C "$path" rev-parse HEAD 2>/dev/null || echo none)
+            [ "$cur" = "$sha" ] && continue
+            echo "SAMAKAN $path: $cur -> $sha"
+            if [ ! -d "$path/.git" ] && [ ! -f "$path/.git" ]; then
               rm -rf "$path"
-              sha=$(git ls-tree HEAD "$path" | awk '$2=="commit"{print $3}')
-              echo "  commit yang diminta repo: ${sha:-tidak ada}"
-              git clone "$url" "$path" || echo "GAGAL clone $url"
-              if [ -n "$sha" ]; then
-                git -C "$path" checkout "$sha" 2>&1 || { git -C "$path" fetch origin "$sha" && git -C "$path" checkout "$sha"; } || echo "  pakai HEAD terbaru untuk $path"
-              fi
-              git -C "$path" submodule update --init --recursive 2>&1 | tail -2
+              git clone -q --filter=blob:none "$url" "$path" || { echo "GAGAL clone $url"; continue; }
             fi
+            git -C "$path" fetch -q origin "$sha" 2>/dev/null || git -C "$path" fetch -q --unshallow origin 2>/dev/null || true
+            git -C "$path" checkout -q -f "$sha" || echo "GAGAL checkout $path $sha"
           done
           if [ ! -d TMessagesProj_Modules/jlatexmath/jlatexmath ]; then
-            rm -rf TMessagesProj_Modules/jlatexmath
-            git clone --depth 1 https://github.com/dkaraush/jlatexmath-android.git TMessagesProj_Modules/jlatexmath
+            echo "jlatexmath masih belum lengkap"; ls -la TMessagesProj_Modules/jlatexmath | head
           fi
-          ls TMessagesProj/jni/third_party/sframe | head
-          ls TMessagesProj/jni/third_party/sframe/cmake 2>&1 | head
+          ls TMessagesProj/jni/third_party/sframe/cmake | head -3
 
       - name: Ambil file dari repo sendiri
         uses: actions/checkout@v4
