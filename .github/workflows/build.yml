@@ -1,5 +1,5 @@
 name: Build APK
-# Rebuild with refined Liquid Glass logo, title capsule, QR and menu controls
+# Cherrygram 11.4.0 dengan tampilan asli; hanya nama, logo, warna, dan tautan Likgram
 on:
   workflow_dispatch:
   push:
@@ -21,28 +21,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: mine
-
-      - name: Terapkan tema Liquid Glass Likgram
-        run: |
-          cp mine/TMessagesProj/src/main/res/values/styles.xml TMessagesProj/src/main/res/values/styles.xml
-          cp mine/TMessagesProj/src/main/res/values/likgrem_colors.xml TMessagesProj/src/main/res/values/likgrem_colors.xml
-          grep -q 'likgrem_accent_light' TMessagesProj/src/main/res/values/styles.xml
-          test -f TMessagesProj/src/main/res/values/likgrem_colors.xml
-
-      - name: Patch tampilan Liquid Glass (tab, header, tombol)
-        run: |
-          for f in mine/.github/patches/*.patch; do
-            echo "== Menerapkan $f"
-            patch -p1 < "$f" || exit 1
-          done
-
-      - name: Terapkan font Inter bergaya SF Pro dan panel input Liquid Glass
-        run: |
-          set -e
-          mkdir -p TMessagesProj/src/main/assets/fonts
-          curl -fL --retry 3 "https://github.com/google/fonts/raw/refs/heads/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf" -o TMessagesProj/src/main/assets/fonts/likgram_inter.ttf
-          curl -fL --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt" -o TMessagesProj/src/main/assets/fonts/LIKGRAM_INTER_OFL.txt
-          python3 mine/.github/scripts/apply_typography.py
 
       - uses: actions/setup-java@v4
         with:
@@ -147,13 +125,13 @@ jobs:
           # 5. Ganti teks dari language pack (cloud strings) langsung di LocaleController
           L=$(find $S/java -name LocaleController.java | head -1)
           echo "LocaleController: $L"
-          perl -0pi -e 's#(return "LOC_ERR:" \+ key;\s*\}\s*)return value;#$1return value.replaceAll("Cherrygram", "Likgram").replaceAll("(?<![/.\@])Telegram(?![A-Za-z/]|[.][a-z])", "Likgram");#' "$L"
-          if ! grep -q 'replaceAll("Cherrygram", "Likgram")' "$L"; then
+          perl -0pi -e 's#(return "LOC_ERR:" \+ key;\s*\}\s*)return value;#$1return value.replaceAll("(?<![/.\@])(?<!Berbasis )Cherrygram(?!/)", "Likgram").replaceAll("(?<![/.\@])Telegram(?![A-Za-z/]|[.][a-z])", "Likgram");#' "$L"
+          if ! grep -q 'Cherrygram(?!/)", "Likgram")' "$L"; then
             echo "PATCH LocaleController GAGAL, build dihentikan"
             exit 1
           fi
           echo "--- hasil patch ---"
-          grep -n -B4 -A2 'replaceAll("Cherrygram"' "$L"
+          grep -n -B4 -A2 'Cherrygram(?!/)' "$L"
 
           # 6. Cek sisa (cuma buat log)
           echo "--- sisa CG_AppName di kode (harus kosong) ---"
@@ -192,7 +170,7 @@ jobs:
           # Sisa teks "Cherrygram" di dalam string kode (bukan URL, package, atau nama identifier)
           grep -rlE 'Cherrygram' TMessagesProj/src/main/java --include=*.java --include=*.kt | xargs -r perl -pi -e 'if (/"/ && !/^\s*(import|package)\b/ && !/https?:|t\.me|github\.com|crowdin|uz\.unnarsx/) { s/(?<![\w\/.\@#:-])Cherrygram(?![\w\/.-])/Likgram/g }'
           # Deskripsi di halaman About (semua bahasa)
-          find TMessagesProj/src -path '*values*' -name 'cg_strings.xml' | xargs -r perl -pi -e 's#(<string name="CGP_About_Desc">)[^<]*(</string>)#${1}Telegram dengan tampilan kaca ala iOS. Ketuk untuk melihat info dan fitur.${2}#'
+          find TMessagesProj/src -path '*values*' -name 'cg_strings.xml' | xargs -r perl -pi -e 's#(<string name="CGP_About_Desc">)[^<]*(</string>)#${1}Berbasis Cherrygram: github.com/arsLan4k1390/Cherrygram${2}#'
           grep -rn 'CGP_About_Desc' TMessagesProj/src --include=cg_strings.xml | head -3
           grep -n 'likgramm\|likgramchat\|Likgrem\|Cherrygram_Support' $K
           if grep -n 'CherrygramAPKs\|"cherrygram"\|CherrygramSupport' $K | grep -v '^[0-9]*: *//'; then
@@ -227,13 +205,6 @@ jobs:
           grep -c "DP_Support" TMessagesProj/src/main/java/uz/unnarsx/cherrygram/preferences/CGPreferencesEntry.java || true
           sed -i 's#https://arslan4k1390.github.io/cherrygram/donation-terms#https://github.com/cicifalaen-code/Likgrem#' TMessagesProj/src/main/java/uz/unnarsx/cherrygram/misc/Constants.kt
           find TMessagesProj/src -path '*values*' -name 'cg_strings.xml' | xargs -r perl -pi -e 's/Cherry Settings/Likgram Settings/g; s/ made Cherry happy/ made Likgram happy/g'
-
-      - name: Salju di header aktif secara bawaan
-        run: |
-          C=TMessagesProj/src/main/java/uz/unnarsx/cherrygram/core/configs/CherrygramAppearanceConfig.kt
-          sed -i 's/("AP_DrawSnowInActionBar", false \&\& SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE)/("AP_DrawSnowInActionBar", true)/' $C
-          grep -n 'AP_DrawSnowInActionBar' $C
-          grep -q '"AP_DrawSnowInActionBar", true)' $C || { echo "Patch salju GAGAL, build dihentikan"; exit 1; }
 
       - name: Sisa teks backup dan laporan crash
         run: |
