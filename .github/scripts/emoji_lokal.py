@@ -1,0 +1,211 @@
+import io
+B='TMessagesProj/src/main/java/org/telegram/'
+def sub(f,old,new,count=1):
+    p=B+f; s=io.open(p,encoding='utf-8',newline='').read()
+    if '\r\n' in s: old=old.replace('\n','\r\n'); new=new.replace('\n','\r\n')
+    n=s.count(old); assert n==count,(f,old,n)
+    io.open(p,'w',encoding='utf-8',newline='').write(s.replace(old,new))
+
+io.open(B+'messenger/LocalPremiumEmoji.java','w').write('''package org.telegram.messenger;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.telegram.tgnet.TLObject;
+import org.telegram.tgnet.TLRPC;
+
+import java.util.ArrayList;
+
+/** Premium custom emoji kept on this device only, for accounts without Premium. */
+public class LocalPremiumEmoji {
+
+    public static final boolean ENABLED = true;
+
+    private static SharedPreferences prefs() {
+        return ApplicationLoader.applicationContext.getSharedPreferences("local_premium_emoji", Context.MODE_PRIVATE);
+    }
+
+    private static String idKey(int account, long dialogId, long id) {
+        return UserConfig.getInstance(account).getClientUserId() + "_" + dialogId + "_" + id;
+    }
+
+    private static String randomKey(int account, long randomId) {
+        return UserConfig.getInstance(account).getClientUserId() + "_r_" + randomId;
+    }
+
+    /** Removes custom emoji from the outgoing request and remembers them locally. */
+    public static void strip(int account, TLObject req, MessageObject msg) {
+        if (!ENABLED || msg == null || msg.messageOwner == null || UserConfig.getInstance(account).isPremium()) return;
+        long dialogId = msg.getDialogId();
+        // Saved Messages accepts premium emoji for everyone.
+        if (dialogId == UserConfig.getInstance(account).getClientUserId()) return;
+
+        final String text;
+        final ArrayList<TLRPC.MessageEntity> entities;
+        final boolean edit = req instanceof TLRPC.TL_messages_editMessage;
+        if (req instanceof TLRPC.TL_messages_sendMessage) {
+            text = ((TLRPC.TL_messages_sendMessage) req).message;
+            entities = ((TLRPC.TL_messages_sendMessage) req).entities;
+        } else if (req instanceof TLRPC.TL_messages_sendMedia) {
+            text = ((TLRPC.TL_messages_sendMedia) req).message;
+            entities = ((TLRPC.TL_messages_sendMedia) req).entities;
+        } else if (edit) {
+            text = ((TLRPC.TL_messages_editMessage) req).message;
+            entities = ((TLRPC.TL_messages_editMessage) req).entities;
+        } else {
+            return;
+        }
+        if (text == null) return;
+
+        ArrayList<TLRPC.MessageEntity> clean = new ArrayList<>();
+        StringBuilder saved = new StringBuilder();
+        if (entities != null) {
+            for (TLRPC.MessageEntity e : entities) {
+                if (e instanceof TLRPC.TL_messageEntityCustomEmoji) {
+                    saved.append(e.offset).append(':').append(e.length).append(':')
+                            .append(((TLRPC.TL_messageEntityCustomEmoji) e).document_id).append(';');
+                } else {
+                    clean.add(e);
+                }
+            }
+        }
+        String key = edit ? idKey(account, dialogId, msg.getId()) : randomKey(account, msg.messageOwner.random_id);
+        if (saved.length() == 0) {
+            if (edit) prefs().edit().remove(key).apply();
+            return;
+        }
+        prefs().edit().putString(key, text.hashCode() + "|" + saved).apply();
+
+        // A new list: the original is shared with the local message.
+        if (req instanceof TLRPC.TL_messages_sendMessage) {
+            TLRPC.TL_messages_sendMessage r = (TLRPC.TL_messages_sendMessage) req;
+            r.entities = clean;
+            if (clean.isEmpty()) r.flags &= ~8;
+        } else if (req instanceof TLRPC.TL_messages_sendMedia) {
+            TLRPC.TL_messages_sendMedia r = (TLRPC.TL_messages_sendMedia) req;
+            r.entities = clean;
+            if (clean.isEmpty()) r.flags &= ~8;
+        } else {
+            ((TLRPC.TL_messages_editMessage) req).entities = clean;
+        }
+    }
+
+    /** Moves a pending record to the id assigned by the server. */
+    public static void confirm(int account, long dialogId, long randomId, int newId) {
+        if (!ENABLED || randomId == 0 || newId <= 0) return;
+        String from = randomKey(account, randomId);
+        String value = prefs().getString(from, null);
+        if (value == null) return;
+        prefs().edit().remove(from).putString(idKey(account, dialogId, newId), value).apply();
+    }
+
+    /** Puts the remembered emoji back before the message text is built. */
+    public static void apply(int account, TLRPC.Message message) {
+        if (!ENABLED || message == null || !message.out || message.message == null) return;
+        SharedPreferences p = prefs();
+        String value = p.getString(idKey(account, MessageObject.getDialogId(message), message.id), null);
+        if (value == null && message.random_id != 0) {
+            value = p.getString(randomKey(account, message.random_id), null);
+        }
+        if (value == null) return;
+        int bar = value.indexOf('|');
+        // Skip if the text was edited from another client.
+        if (!value.substring(0, bar).equals(String.valueOf(message.message.hashCode()))) return;
+
+        ArrayList<TLRPC.MessageEntity> result = new ArrayList<>();
+        if (message.entities != null) {
+            for (TLRPC.MessageEntity e : message.entities) {
+                if (!(e instanceof TLRPC.TL_messageEntityCustomEmoji)) result.add(e);
+            }
+        }
+        for (String item : value.substring(bar + 1).split(";")) {
+            String[] parts = item.split(":");
+            TLRPC.TL_messageEntityCustomEmoji e = new TLRPC.TL_messageEntityCustomEmoji();
+            e.offset = Integer.parseInt(parts[0]);
+            e.length = Integer.parseInt(parts[1]);
+            e.document_id = Long.parseLong(parts[2]);
+            result.add(e);
+        }
+        message.entities = result;
+        message.flags |= TLRPC.MESSAGE_FLAG_HAS_ENTITIES;
+    }
+}
+''')
+
+S='messenger/SendMessagesHelper.java'
+sub(S,'DelayedMessage delayedMessage, Object parentObject, HashMap<String, String> params, boolean scheduled) {\n        if (req instanceof TLRPC.TL_messages_addPollAnswer) {',
+ 'DelayedMessage delayedMessage, Object parentObject, HashMap<String, String> params, boolean scheduled) {\n        LocalPremiumEmoji.strip(currentAccount, req, msgObj);\n        if (req instanceof TLRPC.TL_messages_addPollAnswer) {')
+sub(S,'            req.entities = entities;\n            req.flags |= 8;\n        }\n        if (scheduleDate != 0) {\n            req.schedule_date = scheduleDate;',
+ '            req.entities = entities;\n            req.flags |= 8;\n        }\n        LocalPremiumEmoji.strip(currentAccount, req, messageObject);\n        if (scheduleDate != 0) {\n            req.schedule_date = scheduleDate;')
+import re
+p=B+'messenger/MessagesStorage.java'; s=io.open(p,newline='').read()
+s,n=re.subn(r'(public long\[\] updateMessageStateAndId\(long random_id, long dialogId, Integer _oldId, int newId, int date, boolean useQueue, int scheduled, int topicId\) \{)(\r?\n)',lambda m:m[1]+m[2]+'        LocalPremiumEmoji.confirm(currentAccount, dialogId, random_id, newId);'+m[2],s)
+assert n==1; io.open(p,'w',newline='').write(s)
+sub('messenger/MessageObject.java','        messageOwner = message;\n        replyMessageObject = replyToMessage;\n        eventId = eid;',
+ '        messageOwner = message;\n        LocalPremiumEmoji.apply(accountNum, message);\n        replyMessageObject = replyToMessage;\n        eventId = eid;')
+sub('ui/Components/ChatActivityEnterView.java','        if (message == null || parentFragment == null) {\n            return false;\n        }\n        final boolean isPremium = UserConfig.getInstance(currentAccount).isPremium();',
+ '        if (message == null || parentFragment == null || org.telegram.messenger.LocalPremiumEmoji.ENABLED) {\n            return false;\n        }\n        final boolean isPremium = UserConfig.getInstance(currentAccount).isPremium();')
+sub('ui/Components/EmojiView.java','    private boolean allowEmojisForNonPremium;\n','    private boolean allowEmojisForNonPremium = org.telegram.messenger.LocalPremiumEmoji.ENABLED;\n')
+import io
+B='TMessagesProj/src/main/java/org/telegram/'
+def sub(f,old,new,count=1):
+    p=B+f; s=io.open(p,encoding='utf-8',newline='').read()
+    if '\r\n' in s: old=old.replace('\n','\r\n'); new=new.replace('\n','\r\n')
+    n=s.count(old); assert n==count,(f,old,n)
+    io.open(p,'w',encoding='utf-8',newline='').write(s.replace(old,new))
+L='org.telegram.messenger.LocalPremiumEmoji'
+
+sub('messenger/LocalPremiumEmoji.java','    /** Removes custom emoji from the outgoing request','''    /** Remembers the chosen status on this device. 0 means removed. */
+    public static void saveStatus(long userId, TLRPC.EmojiStatus status) {
+        long documentId = status instanceof TLRPC.TL_emojiStatus ? ((TLRPC.TL_emojiStatus) status).document_id : 0;
+        prefs().edit().putLong("status_" + userId, documentId).apply();
+    }
+
+    /** Re-applies the local status over whatever the server sent. */
+    public static void applyStatus(TLRPC.User user) {
+        if (!ENABLED || user == null || user.premium || !prefs().contains("status_" + user.id)) return;
+        long documentId = prefs().getLong("status_" + user.id, 0);
+        if (documentId == 0) {
+            user.emoji_status = new TLRPC.TL_emojiStatusEmpty();
+        } else {
+            TLRPC.TL_emojiStatus status = new TLRPC.TL_emojiStatus();
+            status.document_id = documentId;
+            user.emoji_status = status;
+        }
+        user.flags |= 1073741824;
+    }
+
+    /** Removes custom emoji from the outgoing request''')
+
+M='messenger/MessagesController.java'
+sub(M,'''        TLObject r;
+        if (myself) {
+            TL_account.updateEmojiStatus req''','''        TLObject r;
+        if (myself && LocalPremiumEmoji.ENABLED && !getUserConfig().isPremium()) {
+            TLRPC.User self = getUserConfig().getCurrentUser();
+            if (self != null) {
+                LocalPremiumEmoji.saveStatus(self.id, new_emoji_status);
+                LocalPremiumEmoji.applyStatus(self);
+                TLRPC.User cached = getUser(self.id);
+                LocalPremiumEmoji.applyStatus(cached);
+                getUserConfig().saveConfig(true);
+                getNotificationCenter().postNotificationName(NotificationCenter.userEmojiStatusUpdated, self);
+                getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_EMOJI_STATUS);
+            }
+            return;
+        }
+        if (myself) {
+            TL_account.updateEmojiStatus req''')
+sub(M,'        fromCache = fromCache && user.id / 1000 != 333 && user.id != 777000;\n        TLRPC.User oldUser = users.get(user.id);',
+'        fromCache = fromCache && user.id / 1000 != 333 && user.id != 777000;\n        if (user.id == getUserConfig().getClientUserId()) {\n            LocalPremiumEmoji.applyStatus(user);\n        }\n        TLRPC.User oldUser = users.get(user.id);')
+sub('messenger/UserConfig.java','            currentUser = user;\n            clientUserId = user.id;\n            checkPremiumSelf',
+'            LocalPremiumEmoji.applyStatus(user);\n            currentUser = user;\n            clientUserId = user.id;\n            checkPremiumSelf')
+sub('ui/ProfileActivity.java','} else if (getMessagesController().isPremiumUser(user) && !CherrygramAppearanceConfig.INSTANCE.getDisablePremiumStatuses()) {',
+'} else if ((getMessagesController().isPremiumUser(user) && !CherrygramAppearanceConfig.INSTANCE.getDisablePremiumStatuses()) || '+L+'.ENABLED && user.self) {',2)
+sub('ui/ProfileActivity.java','if (user.self && getMessagesController().isPremiumUser(user)) {','if (user.self && (getMessagesController().isPremiumUser(user) || '+L+'.ENABLED)) {')
+sub('ui/DialogsActivity.java','} else if (user != null && MessagesController.getInstance(currentAccount).isPremiumUser(user)) {\n            if (premiumStar',
+'} else if (user != null && (MessagesController.getInstance(currentAccount).isPremiumUser(user) || '+L+'.ENABLED)) {\n            if (premiumStar')
+D='ui/SelectAnimatedEmojiDialog.java'
+sub(D,'lock = !pack.free && !UserConfig.getInstance(currentAccount).isPremium();','lock = !pack.free && !UserConfig.getInstance(currentAccount).isPremium() && !'+L+'.ENABLED;')
+sub(D,'!pack.free && !UserConfig.getInstance(currentAccount).isPremium(), pack.installed','!pack.free && !UserConfig.getInstance(currentAccount).isPremium() && !'+L+'.ENABLED, pack.installed')
+sub(D,'if (!pack.free && !UserConfig.getInstance(currentAccount).isPremium()) {\n                                BaseFragment','if (!pack.free && !UserConfig.getInstance(currentAccount).isPremium() && !'+L+'.ENABLED) {\n                                BaseFragment')
