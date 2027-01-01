@@ -3,7 +3,7 @@
 
 Hanya pustaka bawaan Python. Token bot dibaca dari env BOT_TOKEN.
 """
-import hashlib, json, os, re, secrets, sqlite3, threading, time, urllib.request
+import hashlib, json, os, secrets, sqlite3, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -11,16 +11,12 @@ DB_PATH = os.environ.get("DB_PATH", "likgram.db")
 FIELDS = ("status", "name_color", "name_emoji", "profile_color", "profile_emoji")
 LOGIN_TTL = 600
 MAX_PENDING = 500
-MAX_EMOJI_PER_USER = 5000
-KEY = re.compile(r"[0-9a-f]{64}")
-VALUE = re.compile(r"(\d{1,5}:\d{1,3}:-?\d{1,19};){0,100}")
 lock = threading.Lock()
 db = sqlite3.connect(DB_PATH, check_same_thread=False)
 db.executescript("""
 CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY, user_id INTEGER UNIQUE);
 CREATE TABLE IF NOT EXISTS deco(user_id INTEGER PRIMARY KEY, status INTEGER, name_color INTEGER,
   name_emoji INTEGER, profile_color INTEGER, profile_emoji INTEGER);
-CREATE TABLE IF NOT EXISTS emoji(user_id INTEGER, key TEXT, value TEXT, PRIMARY KEY(user_id, key));
 """)
 pending = {}  # code -> {"secret", "user_id", "expires"}
 
@@ -100,38 +96,6 @@ def load(ids):
     return {str(r[0]): dict(zip(FIELDS, r[1:])) for r in rows}
 
 
-def save_emoji(user_id, data):
-    key, value = data.get("key"), data.get("value")
-    if not (isinstance(key, str) and isinstance(value, str) and KEY.fullmatch(key) and VALUE.fullmatch(value)):
-        raise ValueError("emoji")
-    with lock:
-        if value:
-            db.execute("INSERT OR REPLACE INTO emoji VALUES(?,?,?)", (user_id, key, value))
-            db.execute("DELETE FROM emoji WHERE user_id=? AND rowid NOT IN (SELECT rowid FROM emoji WHERE user_id=? "
-                       "ORDER BY rowid DESC LIMIT ?)", (user_id, user_id, MAX_EMOJI_PER_USER))
-        else:
-            db.execute("DELETE FROM emoji WHERE user_id=? AND key=?", (user_id, key))
-        db.commit()
-
-
-def load_emoji(items):
-    result = {}
-    with lock:
-        for item in items[:50]:
-            author, _, key = item.partition(":")
-            if not (author.isdigit() and len(author) < 19 and KEY.fullmatch(key)):
-                raise ValueError("item")
-            row = db.execute("SELECT value FROM emoji WHERE user_id=? AND key=?", (int(author), key)).fetchone()
-            if row:
-                result[item] = row[0]
-    return result
-
-
-def members():
-    with lock:
-        return [r[0] for r in db.execute("SELECT user_id FROM tokens")]
-
-
 class Handler(BaseHTTPRequestHandler):
     timeout = 20
 
@@ -152,7 +116,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def body(self):
         size = int(self.headers.get("Content-Length") or 0)
-        if not 0 <= size <= 8192:
+        if not 0 <= size <= 2048:
             raise ValueError("size")
         data = json.loads(self.rfile.read(size) or b"{}")
         if not isinstance(data, dict):
@@ -163,17 +127,10 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path == "/health":
             return self.reply(200, {"ok": True})
-        if url.path not in ("/users", "/emoji", "/members"):
+        if url.path != "/users":
             return self.reply(404, {})
         if self.user() is None:
             return self.reply(401, {})
-        if url.path == "/members":
-            return self.reply(200, {"ids": members()})
-        if url.path == "/emoji":
-            try:
-                return self.reply(200, load_emoji(parse_qs(url.query).get("items", [""])[0].split(",")))
-            except ValueError:
-                return self.reply(400, {})
         try:
             ids = [int(x) for x in parse_qs(url.query).get("ids", [""])[0].split(",") if x][:100]
             if any(not 0 < i < 2**63 for i in ids):
@@ -195,13 +152,13 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(404, {})
 
     def do_PUT(self):
-        if self.path not in ("/me", "/emoji"):
+        if self.path != "/me":
             return self.reply(404, {})
         user_id = self.user()
         if user_id is None:
             return self.reply(401, {})
         try:
-            (save if self.path == "/me" else save_emoji)(user_id, self.body())
+            save(user_id, self.body())
         except ValueError:
             return self.reply(400, {})
         self.reply(200, {"ok": True})

@@ -3,7 +3,6 @@ package org.telegram.messenger;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.tgnet.TLRPC;
@@ -16,13 +15,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.security.MessageDigest;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -151,133 +143,6 @@ public class LikgramSync {
         });
     }
 
-    // --- Emoji premium di chat ---
-
-    private static final class Wanted {
-        int account;
-        long author;
-        TLRPC.Message message;
-        int attempt;
-    }
-
-    // Hanya disentuh dari thread queue.
-    private static final Map<String, Wanted> wanted = new HashMap<>();
-    private static final Set<String> missing = new HashSet<>();
-    private static final Set<Long> members = new HashSet<>();
-    private static long membersLoadedAt;
-    private static boolean scheduled;
-
-    /** Same on both sides of a chat: message ids are not, in private chats. */
-    private static String key(int date, String text) throws Exception {
-        StringBuilder hex = new StringBuilder();
-        for (byte b : MessageDigest.getInstance("SHA-256").digest((date + "\n" + text).getBytes("UTF-8"))) {
-            hex.append(String.format("%02x", b & 0xff));
-        }
-        return hex.toString();
-    }
-
-    public static void upload(int account, int date, String text, String entities) {
-        long selfId = UserConfig.getInstance(account).getClientUserId();
-        queue.execute(() -> {
-            try {
-                String token = token(selfId);
-                if (token == null || text == null) return;
-                call("PUT", "/emoji", token, new JSONObject().put("key", key(date, text)).put("value", entities));
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
-        });
-    }
-
-    /** Returns the sender's emoji if already known, otherwise asks the server later. */
-    public static String incoming(int account, TLRPC.Message message) {
-        long author = MessageObject.getFromChatId(message);
-        long selfId = UserConfig.getInstance(account).getClientUserId();
-        if (author <= 0 || author == selfId || token(selfId) == null || message.message.isEmpty()) return null;
-        try {
-            String item = author + ":" + key(message.date, message.message);
-            String cached = prefs().getString("remoji_" + item, null);
-            if (cached != null) return cached;
-            queue.execute(() -> {
-                if (missing.contains(item) || wanted.containsKey(item)) return;
-                Wanted w = new Wanted();
-                w.account = account;
-                w.author = author;
-                w.message = message;
-                wanted.put(item, w);
-                scheduleFlush(2);
-            });
-        } catch (Exception e) {
-            FileLog.e(e);
-        }
-        return null;
-    }
-
-    private static void scheduleFlush(int seconds) {
-        if (scheduled) return;
-        scheduled = true;
-        queue.schedule(LikgramSync::flush, seconds, TimeUnit.SECONDS);
-    }
-
-    private static void flush() {
-        scheduled = false;
-        if (wanted.isEmpty()) return;
-        try {
-            int account = wanted.values().iterator().next().account;
-            String token = token(UserConfig.getInstance(account).getClientUserId());
-            if (token == null) {
-                wanted.clear();
-                return;
-            }
-            if (System.currentTimeMillis() - membersLoadedAt > 600_000) {
-                Reply reply = call("GET", "/members", token, null);
-                if (reply.body != null) {
-                    JSONArray ids = reply.body.getJSONArray("ids");
-                    members.clear();
-                    for (int i = 0; i < ids.length(); i++) members.add(ids.getLong(i));
-                    membersLoadedAt = System.currentTimeMillis();
-                }
-            }
-            if (membersLoadedAt == 0) {
-                wanted.clear();
-                return;
-            }
-            ArrayList<String> items = new ArrayList<>();
-            for (Iterator<Map.Entry<String, Wanted>> it = wanted.entrySet().iterator(); it.hasNext(); ) {
-                Map.Entry<String, Wanted> entry = it.next();
-                // Pesan dari orang di luar Likgram tidak pernah dikirim ke server.
-                if (!members.contains(entry.getValue().author)) it.remove();
-                else if (items.size() < 50 && entry.getValue().account == account) items.add(entry.getKey());
-            }
-            if (items.isEmpty()) return;
-            Reply reply = call("GET", "/emoji?items=" + android.text.TextUtils.join(",", items), token, null);
-            for (String item : items) {
-                Wanted w = wanted.get(item);
-                String value = reply.body == null ? "" : reply.body.optString(item, "");
-                if (!value.isEmpty()) {
-                    wanted.remove(item);
-                    prefs().edit().putString("remoji_" + item, value).apply();
-                    refresh(w);
-                } else if (++w.attempt >= 3) {
-                    wanted.remove(item);
-                    missing.add(item);
-                }
-            }
-        } catch (Exception e) {
-            FileLog.e(e);
-            wanted.clear();
-        }
-        if (!wanted.isEmpty()) scheduleFlush(5);
-    }
-
-    private static void refresh(Wanted w) {
-        AndroidUtilities.runOnUIThread(() -> {
-            ArrayList<MessageObject> list = new ArrayList<>();
-            list.add(new MessageObject(w.account, w.message, true, true));
-            NotificationCenter.getInstance(w.account).postNotificationName(NotificationCenter.replaceMessagesObjects, MessageObject.getDialogId(w.message), list);
-        });
-    }
-
     private static void askConnect(long selfId) {
         AndroidUtilities.runOnUIThread(() -> {
             BaseFragment fragment = LaunchActivity.getLastFragment();
@@ -285,7 +150,7 @@ public class LikgramSync {
             prefs().edit().putBoolean("asked_" + selfId, true).apply();
             AlertDialog.Builder builder = new AlertDialog.Builder(fragment.getParentActivity());
             builder.setTitle("Hubungkan ke server Likgram?");
-            builder.setMessage("Status, warna, dan emoji premium lu akan terlihat oleh pengguna Likgram lain. Server menyimpan ID Telegram, status, warna, daftar emoji per pesan, dan sidik jari (hash) pesannya, bukan isinya. Tekan Start di @" + BOT + " untuk membuktikan akun ini milik lu.");
+            builder.setMessage("Status dan warna lu akan terlihat oleh pengguna Likgram lain. Server menyimpan ID Telegram, status, dan warna. Tekan Start di @" + BOT + " untuk membuktikan akun ini milik lu.");
             builder.setNegativeButton("Nanti", null);
             builder.setPositiveButton("Hubungkan", (dialog, which) -> connect(selfId));
             builder.show();
