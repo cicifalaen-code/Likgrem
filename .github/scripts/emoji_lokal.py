@@ -431,3 +431,9 @@ sub('ui/Cells/ChatMessageCell.java','        timeTextWidth = timeWidth = (int) M
             currentTimeString.insert(0, "\\uD83D\\uDDD1 ");
         }
         timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));''')
+
+# --- Perbaikan: tombol Balas diam pada pesan yang dilindungi (balas di chat yang sama) ---
+p=B+'ui/ChatActivity.java'; s=io.open(p,encoding='utf-8',newline='').read()
+s,n=re.subn(r'(case OPTION_REPLY: \{)\s*if \(selectedObject != null && selectedObject\.messageOwner != null && selectedObject\.messageOwner\.noforwards\) \{\s*return;\s*\}',lambda m:m[1],s)
+assert n==1,n
+io.open(p,'w',encoding='utf-8',newline='').write(s)
