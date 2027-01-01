@@ -209,3 +209,57 @@ D='ui/SelectAnimatedEmojiDialog.java'
 sub(D,'lock = !pack.free && !UserConfig.getInstance(currentAccount).isPremium();','lock = !pack.free && !UserConfig.getInstance(currentAccount).isPremium() && !'+L+'.ENABLED;')
 sub(D,'!pack.free && !UserConfig.getInstance(currentAccount).isPremium(), pack.installed','!pack.free && !UserConfig.getInstance(currentAccount).isPremium() && !'+L+'.ENABLED, pack.installed')
 sub(D,'if (!pack.free && !UserConfig.getInstance(currentAccount).isPremium()) {\n                                BaseFragment','if (!pack.free && !UserConfig.getInstance(currentAccount).isPremium() && !'+L+'.ENABLED) {\n                                BaseFragment')
+
+# --- Warna profil dan warna nama, disimpan lokal ---
+F='messenger/LocalPremiumEmoji.java'
+sub(F,'    /** Re-applies the local status over whatever the server sent. */','''    /** Keeps the chosen name and profile colors on this device. -1 means default. */
+    public static void saveColors(long userId, int nameColor, long nameEmoji, int profileColor, long profileEmoji) {
+        prefs().edit().putString("color_" + userId, nameColor + ":" + nameEmoji + ":" + profileColor + ":" + profileEmoji).apply();
+    }
+
+    private static TLRPC.TL_peerColor peerColor(int color, long emoji) {
+        TLRPC.TL_peerColor result = new TLRPC.TL_peerColor();
+        if (color >= 0) {
+            result.flags |= 1;
+            result.color = color;
+        }
+        if (emoji != 0) {
+            result.flags |= 2;
+            result.background_emoji_id = emoji;
+        }
+        return result;
+    }
+
+    private static void applyColors(TLRPC.User user) {
+        String value = prefs().getString("color_" + user.id, null);
+        if (value == null) return;
+        String[] parts = value.split(":");
+        user.color = peerColor(Integer.parseInt(parts[0]), Long.parseLong(parts[1]));
+        user.profile_color = peerColor(Integer.parseInt(parts[2]), Long.parseLong(parts[3]));
+        user.flags2 |= 256 | 512;
+    }
+
+    /** Re-applies the local status over whatever the server sent. */''')
+sub(F,'if (!ENABLED || user == null || user.premium || !prefs().contains("status_" + user.id)) return;',
+'if (!ENABLED || user == null || user.premium) return;\n        applyColors(user);\n        if (!prefs().contains("status_" + user.id)) return;')
+
+P='ui/PeerColorActivity.java'
+UNLOCK='(getUserConfig().isPremium() || '+L+'.ENABLED)'
+sub(P,'        if (applying || !isChannel && !getUserConfig().isPremium()) {\n            return;\n        }\n','''        if (applying || !isChannel && !'''+UNLOCK+''') {
+            return;
+        }
+        if (!isChannel && !getUserConfig().isPremium()) {
+            final TLRPC.User self = getUserConfig().getCurrentUser();
+            '''+L+'''.saveColors(self.id, namePage.selectedColor, namePage.selectedEmoji, profilePage.selectedColor, profilePage.selectedEmoji);
+            '''+L+'''.applyStatus(self);
+            '''+L+'''.applyStatus(getMessagesController().getUser(self.id));
+            getUserConfig().saveConfig(true);
+            applying = true;
+            finishFragment();
+            getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_ALL);
+            return;
+        }
+''')
+sub(P,'!getUserConfig().isPremium() && !isChannel ? buttonLocked','!'+UNLOCK+' && !isChannel ? buttonLocked')
+sub(P,'!isChannel && hasUnsavedChanged() && getUserConfig().isPremium()','!isChannel && hasUnsavedChanged() && '+UNLOCK,2)
+sub(P,'            if (!getUserConfig().isPremium()) {','            if (!'+UNLOCK+') {')
