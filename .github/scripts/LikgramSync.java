@@ -97,6 +97,9 @@ public class LikgramSync {
                 body.put("status", prefs().getLong("status_" + selfId, 0));
             }
             String colors = prefs().getString("color_" + selfId, null);
+            if (prefs().contains("frame_" + selfId)) {
+                body.put("frame", prefs().getInt("frame_" + selfId, 0));
+            }
             if (colors != null) {
                 String[] p = colors.split(":");
                 body.put("name_color", Integer.parseInt(p[0]));
@@ -135,6 +138,7 @@ public class LikgramSync {
                 if (d == null) return;
                 SharedPreferences.Editor editor = prefs().edit();
                 if (!d.isNull("status")) editor.putLong("rstatus_" + userId, d.getLong("status"));
+                if (!d.isNull("frame")) editor.putInt("rframe_" + userId, d.getInt("frame"));
                 if (!d.isNull("profile_color")) {
                     editor.putString("rcolor_" + userId, d.optInt("name_color", -1) + ":" + d.optLong("name_emoji", 0)
                             + ":" + d.optInt("profile_color", -1) + ":" + d.optLong("profile_emoji", 0));
@@ -193,6 +197,7 @@ public class LikgramSync {
             String id = it.next();
             JSONObject d = all.getJSONObject(id);
             if (!d.isNull("status")) editor.putLong("rstatus_" + id, d.getLong("status"));
+            if (!d.isNull("frame")) editor.putInt("rframe_" + id, d.getInt("frame"));
             if (!d.isNull("profile_color")) {
                 editor.putString("rcolor_" + id, d.optInt("name_color", -1) + ":" + d.optLong("name_emoji", 0)
                         + ":" + d.optInt("profile_color", -1) + ":" + d.optLong("profile_emoji", 0));
@@ -233,13 +238,26 @@ public class LikgramSync {
         return hex.toString();
     }
 
-    public static void upload(int account, int date, String text, String entities) {
+    /** Channel posts belong to the channel, everything else to the sender. */
+    private static long authorOf(TLRPC.Message message) {
+        if (message.post && message.peer_id != null && message.peer_id.channel_id != 0) {
+            return -message.peer_id.channel_id;
+        }
+        return MessageObject.getFromChatId(message);
+    }
+
+    public static void upload(int account, TLRPC.Message target, int date, String text, String entities) {
+        long author = authorOf(target);
         long selfId = UserConfig.getInstance(account).getClientUserId();
         queue.execute(() -> {
             try {
                 String token = token(selfId);
                 if (token == null || text == null) return;
-                call("PUT", "/emoji", token, new JSONObject().put("key", key(date, text)).put("value", entities));
+                JSONObject body = new JSONObject().put("key", key(date, text)).put("value", entities);
+                if (author < 0) body.put("chat", -author);
+                if (call("PUT", "/emoji", token, body).code == 403) {
+                    toast("Jadikan @" + BOT + " admin di channel ini dulu");
+                }
             } catch (Exception e) {
                 FileLog.e(e);
             }
@@ -248,9 +266,9 @@ public class LikgramSync {
 
     /** Returns the sender's emoji if already known, otherwise asks the server later. */
     public static String incoming(int account, TLRPC.Message message) {
-        long author = MessageObject.getFromChatId(message);
+        long author = authorOf(message);
         long selfId = UserConfig.getInstance(account).getClientUserId();
-        if (author <= 0 || author == selfId || token(selfId) == null || message.message.isEmpty()) return null;
+        if (author == 0 || author == selfId || token(selfId) == null || message.message.isEmpty()) return null;
         try {
             String item = author + ":" + key(message.date, message.message);
             String cached = prefs().getString("remoji_" + item, null);
@@ -286,7 +304,7 @@ public class LikgramSync {
                 wanted.clear();
                 return;
             }
-            if (System.currentTimeMillis() - membersLoadedAt > 600_000) {
+            if (System.currentTimeMillis() - membersLoadedAt > 120_000) {
                 Reply reply = call("GET", "/members", token, null);
                 if (reply.body != null) {
                     JSONArray ids = reply.body.getJSONArray("ids");

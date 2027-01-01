@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 DB_PATH = os.environ.get("DB_PATH", "likgram.db")
-FIELDS = ("status", "name_color", "name_emoji", "profile_color", "profile_emoji")
+FIELDS = ("status", "name_color", "name_emoji", "profile_color", "profile_emoji", "frame")
 LOGIN_TTL = 600
 MAX_PENDING = 500
 MAX_EMOJI_PER_USER = 5000
@@ -22,6 +22,10 @@ CREATE TABLE IF NOT EXISTS deco(user_id INTEGER PRIMARY KEY, status INTEGER, nam
   name_emoji INTEGER, profile_color INTEGER, profile_emoji INTEGER);
 CREATE TABLE IF NOT EXISTS emoji(user_id INTEGER, key TEXT, value TEXT, PRIMARY KEY(user_id, key));
 """)
+if "frame" not in [r[1] for r in db.execute("PRAGMA table_info(deco)")]:
+    db.execute("ALTER TABLE deco ADD COLUMN frame INTEGER")
+    db.commit()
+BOT = os.environ.get("BOT_TOKEN", "")
 pending = {}  # code -> {"secret", "user_id", "expires"}
 
 
@@ -86,7 +90,7 @@ def save(user_id, data):
             raise ValueError(name)
         values.append(v)
     with lock:
-        db.execute("INSERT OR REPLACE INTO deco VALUES(?,?,?,?,?,?)", (user_id, *values))
+        db.execute("INSERT OR REPLACE INTO deco VALUES(?,?,?,?,?,?,?)", (user_id, *values))
         db.commit()
 
 
@@ -100,10 +104,26 @@ def load(ids):
     return {str(r[0]): dict(zip(FIELDS, r[1:])) for r in rows}
 
 
+def is_admin(chat_id, user_id):
+    """Bertanya ke Telegram lewat bot. Bot harus sudah jadi admin di channel."""
+    try:
+        member = bot_call(BOT, "getChatMember", chat_id=int("-100%d" % chat_id), user_id=user_id)
+    except Exception:
+        return False
+    return member.get("status") in ("creator", "administrator")
+
+
 def save_emoji(user_id, data):
     key, value = data.get("key"), data.get("value")
     if not (isinstance(key, str) and isinstance(value, str) and KEY.fullmatch(key) and VALUE.fullmatch(value)):
         raise ValueError("emoji")
+    chat = data.get("chat")
+    if chat is not None:
+        if type(chat) is not int or not 0 < chat < 10**12:
+            raise ValueError("chat")
+        if not is_admin(chat, user_id):
+            raise PermissionError
+        user_id = -chat  # emoji postingan channel disimpan atas nama channel
     with lock:
         if value:
             db.execute("INSERT OR REPLACE INTO emoji VALUES(?,?,?)", (user_id, key, value))
@@ -119,7 +139,7 @@ def load_emoji(items):
     with lock:
         for item in items[:50]:
             author, _, key = item.partition(":")
-            if not (author.isdigit() and len(author) < 19 and KEY.fullmatch(key)):
+            if not (author.lstrip("-").isdigit() and len(author) < 19 and KEY.fullmatch(key)):
                 raise ValueError("item")
             row = db.execute("SELECT value FROM emoji WHERE user_id=? AND key=?", (int(author), key)).fetchone()
             if row:
@@ -129,7 +149,7 @@ def load_emoji(items):
 
 def members():
     with lock:
-        return [r[0] for r in db.execute("SELECT user_id FROM tokens")]
+        return [r[0] for r in db.execute("SELECT user_id FROM tokens UNION SELECT user_id FROM emoji WHERE user_id < 0")]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -204,6 +224,8 @@ class Handler(BaseHTTPRequestHandler):
             (save if self.path == "/me" else save_emoji)(user_id, self.body())
         except ValueError:
             return self.reply(400, {})
+        except PermissionError:
+            return self.reply(403, {})
         self.reply(200, {"ok": True})
 
 

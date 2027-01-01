@@ -437,3 +437,38 @@ p=B+'ui/ChatActivity.java'; s=io.open(p,encoding='utf-8',newline='').read()
 s,n=re.subn(r'(case OPTION_REPLY: \{)\s*if \(selectedObject != null && selectedObject\.messageOwner != null && selectedObject\.messageOwner\.noforwards\) \{\s*return;\s*\}',lambda m:m[1],s)
 assert n==1,n
 io.open(p,'w',encoding='utf-8',newline='').write(s)
+
+# --- Emoji premium di postingan channel ---
+F='messenger/LocalPremiumEmoji.java'
+sub(F,'LikgramSync.upload(account, msg.messageOwner.date, text, saved.toString());','LikgramSync.upload(account, msg.messageOwner, msg.messageOwner.date, text, saved.toString());')
+sub(F,'LikgramSync.upload(account, date, message.message, value.substring','LikgramSync.upload(account, message, date, message.message, value.substring')
+# Pesan "keluar" tanpa catatan di HP ini (mis. dikirim dari HP lain) tetap ditanyakan ke server.
+sub(F,'''        final String list;
+        if (message.out) {''','''        String list = null;
+        if (message.out) {''')
+sub(F,'''            if (value == null) return;
+            int bar = value.indexOf('|');
+            // Skip if the text was edited from another client.
+            if (!value.substring(0, bar).equals(String.valueOf(message.message.hashCode()))) return;
+            list = value.substring(bar + 1);
+        } else {
+            list = LikgramSync.incoming(account, message);''','''            if (value != null) {
+                int bar = value.indexOf('|');
+                // Skip if the text was edited from another client.
+                if (!value.substring(0, bar).equals(String.valueOf(message.message.hashCode()))) return;
+                list = value.substring(bar + 1);
+            }
+        }
+        if (list == null) {
+            list = LikgramSync.incoming(account, message);''')
+
+# --- Label developer dan bingkai foto profil ---
+shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'LikgramDecor.java'), B+'messenger/LikgramDecor.java')
+P='ui/ProfileActivity.java'
+sub(P,'TextInfoPrivacyCell cell = (TextInfoPrivacyCell) holder.itemView;\n                    cell.setLinkTextRippleColor(null);\n                    if (position == infoSectionRow) {',
+'TextInfoPrivacyCell cell = (TextInfoPrivacyCell) holder.itemView;\n                    cell.setLinkTextRippleColor(null);\n                    if (position == infoSectionRow) {\n                        if (org.telegram.messenger.LikgramDecor.bind(cell, userId, currentAccount)) {\n                            break;\n                        }')
+p=B+P; s=io.open(p,encoding='utf-8',newline='').read()
+s,n=re.subn(r'(avatarContainer\.addView\(avatarProgressView, [^\n]*\);)',lambda m:m[1]+'\n        avatarContainer.addView(new org.telegram.messenger.LikgramDecor.FrameView(context, this, currentAccount), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));',s)
+assert n==1,n
+io.open(p,'w',encoding='utf-8',newline='').write(s)
+sub('ui/ProfileActivity.java','\n    public long getDialogId() {\n','\n    public long likgramUserId() {\n        return userId;\n    }\n\n    public long getDialogId() {\n')
