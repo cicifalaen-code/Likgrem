@@ -325,3 +325,57 @@ p=B+P; s=io.open(p,encoding='utf-8',newline='').read()
 anchor='userId = arguments.getLong("user_id", 0);'
 assert s.count(anchor)==1,(P,anchor,s.count(anchor))
 io.open(p,'w',encoding='utf-8',newline='').write(s.replace(anchor,anchor+'\n        org.telegram.messenger.LikgramSync.profileOpened(currentAccount, userId);'))
+
+# --- Emoji premium di chat terlihat sesama pengguna Likgram ---
+F='messenger/LocalPremiumEmoji.java'
+sub(F,'''        if (saved.length() == 0) {
+            if (edit) prefs().edit().remove(key).apply();''','''        if (edit) {
+            LikgramSync.upload(account, msg.messageOwner.date, text, saved.toString());
+        }
+        if (saved.length() == 0) {
+            if (edit) prefs().edit().remove(key).apply();''')
+sub(F,'    /** Puts the remembered emoji back before the message text is built. */','''    /** Shares the emoji of a message the server has just accepted. */
+    public static void sent(int account, TLRPC.Message message, int date) {
+        if (!ENABLED || message == null || message.message == null) return;
+        String value = prefs().getString(randomKey(account, message.random_id), null);
+        if (value == null) {
+            value = prefs().getString(idKey(account, MessageObject.getDialogId(message), message.id), null);
+        }
+        if (value != null) {
+            LikgramSync.upload(account, date, message.message, value.substring(value.indexOf('|') + 1));
+        }
+    }
+
+    /** Puts the remembered emoji back before the message text is built. */''')
+p=B+F; s=io.open(p,encoding='utf-8').read()
+a=s.index('        if (!ENABLED || message == null || !message.out || message.message == null) return;')
+b=s.index('        ArrayList<TLRPC.MessageEntity> result = new ArrayList<>();',a)
+s=s[:a]+'''        if (!ENABLED || message == null || message.message == null) return;
+        final String list;
+        if (message.out) {
+            SharedPreferences p = prefs();
+            String value = p.getString(idKey(account, MessageObject.getDialogId(message), message.id), null);
+            if (value == null && message.random_id != 0) {
+                value = p.getString(randomKey(account, message.random_id), null);
+            }
+            if (value == null) return;
+            int bar = value.indexOf('|');
+            // Skip if the text was edited from another client.
+            if (!value.substring(0, bar).equals(String.valueOf(message.message.hashCode()))) return;
+            list = value.substring(bar + 1);
+        } else {
+            list = LikgramSync.incoming(account, message);
+            if (list == null) return;
+        }
+
+'''+s[b:]
+s=s.replace('for (String item : value.substring(bar + 1).split(";")) {','for (String item : list.split(";")) {')
+s=s.replace('            e.document_id = Long.parseLong(parts[2]);\n            result.add(e);','''            e.document_id = Long.parseLong(parts[2]);
+            // Data from other people: ignore ranges outside the text.
+            if (e.offset >= 0 && e.length > 0 && e.offset + e.length <= message.message.length()) {
+                result.add(e);
+            }''')
+io.open(p,'w',encoding='utf-8').write(s)
+S='messenger/SendMessagesHelper.java'
+sub(S,'newMsgObj.date = res.date;\n','newMsgObj.date = res.date;\n                            LocalPremiumEmoji.sent(currentAccount, newMsgObj, res.date);\n')
+sub(S,'msgObj.messageOwner.entities = message.entities;\n','msgObj.messageOwner.entities = message.entities;\n                                msgObj.messageOwner.date = message.date;\n                                LocalPremiumEmoji.sent(currentAccount, newMsgObj, message.date);\n')

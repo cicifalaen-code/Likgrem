@@ -3,9 +3,11 @@
 set -e
 mkdir -p /opt/likgram
 cp "$(dirname "$0")/likgram_server.py" /opt/likgram/
+if [ ! -f /opt/likgram/env ]; then
 printf 'Tempel token bot dari @BotFather (tidak ditampilkan): '
 stty -echo; read -r TOKEN; stty echo; echo
 ( umask 077; printf 'BOT_TOKEN=%s\n' "$TOKEN" > /opt/likgram/env )
+fi
 cat > /etc/systemd/system/likgram.service <<'UNIT'
 [Unit]
 Description=Likgram server
