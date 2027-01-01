@@ -263,3 +263,10 @@ sub(P,'        if (applying || !isChannel && !getUserConfig().isPremium()) {\n  
 sub(P,'!getUserConfig().isPremium() && !isChannel ? buttonLocked','!'+UNLOCK+' && !isChannel ? buttonLocked')
 sub(P,'!isChannel && hasUnsavedChanged() && getUserConfig().isPremium()','!isChannel && hasUnsavedChanged() && '+UNLOCK,2)
 sub(P,'            if (!getUserConfig().isPremium()) {','            if (!'+UNLOCK+') {')
+
+# --- Tampilkan pack emoji premium di keyboard chat ---
+E='ui/Components/EmojiView.java'
+sub(E,'(chatFull != null && chatFull.emojiset != null) || UserConfig.getInstance(currentAccount).isPremium()));',
+'(chatFull != null && chatFull.emojiset != null) || UserConfig.getInstance(currentAccount).isPremium() || '+L+'.ENABLED));')
+sub(E,'if (type != 1 || allowAnimatedEmoji && UserConfig.getInstance(UserConfig.selectedAccount).isPremium()) {',
+'if (type != 1 || allowAnimatedEmoji && (UserConfig.getInstance(UserConfig.selectedAccount).isPremium() || '+L+'.ENABLED)) {')
