@@ -302,3 +302,26 @@ for old,new in (('DialogObject.getEmojiStatusDocumentId(user.emoji_status) != 0'
     print(old, s.count(old))
     s=s.replace(old,new)
 io.open(p,'w',encoding='utf-8',newline='').write(s)
+
+# --- Sinkron dengan server Likgram ---
+import os, shutil
+shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'LikgramSync.java'), B+'messenger/LikgramSync.java')
+F='messenger/LocalPremiumEmoji.java'
+sub(F,'prefs().edit().putLong("status_" + userId, documentId).apply();\n',
+'prefs().edit().putLong("status_" + userId, documentId).apply();\n        LikgramSync.changed(userId);\n')
+sub(F,'profileColor + ":" + profileEmoji).apply();\n',
+'profileColor + ":" + profileEmoji).apply();\n        LikgramSync.changed(userId);\n')
+# Warna milik pengguna Likgram lain diambil dari cache server.
+sub(F,'String value = prefs().getString("color_" + user.id, null);',
+'String value = prefs().getString((user.self ? "color_" : "rcolor_") + user.id, null);')
+sub(F,'if (!ENABLED || user == null || !user.self || user.premium || !prefs().contains("status_" + user.id)) {',
+'String key = user == null ? null : (user.self ? "status_" : "rstatus_") + user.id;\n        if (!ENABLED || user == null || user.premium || !prefs().contains(key)) {')
+sub(F,'long documentId = prefs().getLong("status_" + user.id, 0);','long documentId = prefs().getLong(key, 0);')
+sub('messenger/MessagesController.java','''        if (user.id == getUserConfig().getClientUserId()) {
+            LocalPremiumEmoji.applyStatus(user);
+        }''','''        LocalPremiumEmoji.applyStatus(user);''')
+P='ui/ProfileActivity.java'
+p=B+P; s=io.open(p,encoding='utf-8',newline='').read()
+anchor='userId = arguments.getLong("user_id", 0);'
+assert s.count(anchor)==1,(P,anchor,s.count(anchor))
+io.open(p,'w',encoding='utf-8',newline='').write(s.replace(anchor,anchor+'\n        org.telegram.messenger.LikgramSync.profileOpened(currentAccount, userId);'))
