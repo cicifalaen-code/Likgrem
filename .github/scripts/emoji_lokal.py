@@ -270,3 +270,35 @@ sub(E,'(chatFull != null && chatFull.emojiset != null) || UserConfig.getInstance
 '(chatFull != null && chatFull.emojiset != null) || UserConfig.getInstance(currentAccount).isPremium() || '+L+'.ENABLED));')
 sub(E,'if (type != 1 || allowAnimatedEmoji && UserConfig.getInstance(UserConfig.selectedAccount).isPremium()) {',
 'if (type != 1 || allowAnimatedEmoji && (UserConfig.getInstance(UserConfig.selectedAccount).isPremium() || '+L+'.ENABLED)) {')
+
+# --- Emoji status hanya tampil di halaman profil ---
+F='messenger/LocalPremiumEmoji.java'
+p=B+F; s=io.open(p,encoding='utf-8').read()
+a=s.index('        if (!prefs().contains("status_" + user.id)) return;')
+b=s.index('    /** Removes custom emoji from the outgoing request')
+s=s[:a]+'''    }
+
+    /** The status to draw on the profile page. Other screens keep the server value. */
+    public static TLRPC.EmojiStatus profileStatus(TLRPC.User user) {
+        if (!ENABLED || user == null || !user.self || user.premium || !prefs().contains("status_" + user.id)) {
+            return user == null ? null : user.emoji_status;
+        }
+        long documentId = prefs().getLong("status_" + user.id, 0);
+        if (documentId == 0) return new TLRPC.TL_emojiStatusEmpty();
+        TLRPC.TL_emojiStatus status = new TLRPC.TL_emojiStatus();
+        status.document_id = documentId;
+        return status;
+    }
+
+'''+s[b:]
+io.open(p,'w',encoding='utf-8').write(s)
+
+sub('ui/DialogsActivity.java','(MessagesController.getInstance(currentAccount).isPremiumUser(user) || '+L+'.ENABLED)','MessagesController.getInstance(currentAccount).isPremiumUser(user)')
+P='ui/ProfileActivity.java'
+p=B+P; s=io.open(p,encoding='utf-8',newline='').read()
+for old,new in (('DialogObject.getEmojiStatusDocumentId(user.emoji_status) != 0','DialogObject.getEmojiStatusDocumentId('+L+'.profileStatus(user)) != 0'),
+                ('getEmojiStatusDrawable(user.emoji_status,','getEmojiStatusDrawable('+L+'.profileStatus(user),')):
+    assert old in s,(P,old)
+    print(old, s.count(old))
+    s=s.replace(old,new)
+io.open(p,'w',encoding='utf-8',newline='').write(s)
