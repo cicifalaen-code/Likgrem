@@ -401,3 +401,33 @@ sub('ui/Cells/DialogCell.java','drawPremium = MessagesController.getInstance(cur
 'drawPremium = (MessagesController.getInstance(currentAccount).isPremiumUser(user) && !CherrygramAppearanceConfig.INSTANCE.getDisablePremiumStatuses() || '+L+'.ENABLED && !user.premium && DialogObject.getEmojiStatusDocumentId(user.emoji_status) != 0) && UserConfig.getInstance(currentAccount).clientUserId != user.id && user.id != 0;')
 sub('messenger/LikgramSync.java','toast("Terhubung ke server Likgram");\n                    push(selfId);',
 'toast("Terhubung ke server Likgram");\n                    push(selfId);\n                    nextRefresh = 0;\n                    refreshAll();')
+
+# --- Perbaikan: emoji balik jadi biasa setelah terkirim ---
+F='messenger/LocalPremiumEmoji.java'
+# Kunci random_id tetap disimpan sampai pesan selesai dikonfirmasi.
+sub(F,'prefs().edit().remove(from).putString(idKey(account, dialogId, newId), value).apply();','prefs().edit().putString(idKey(account, dialogId, newId), value).apply();')
+S='messenger/SendMessagesHelper.java'
+sub(S,'newMsgObj.entities = res.entities;\n','newMsgObj.entities = res.entities;\n                            LocalPremiumEmoji.apply(currentAccount, newMsgObj);\n')
+sub(S,'LocalPremiumEmoji.sent(currentAccount, newMsgObj, message.date);\n','LocalPremiumEmoji.sent(currentAccount, newMsgObj, message.date);\n                                LocalPremiumEmoji.apply(currentAccount, newMsgObj);\n')
+sub(S,'                object.messageOwner = sentMessage;\n','''                sentMessage.random_id = randomId;
+                LocalPremiumEmoji.sent(currentAccount, sentMessage, sentMessage.date);
+                LocalPremiumEmoji.apply(currentAccount, sentMessage);
+                object.messageOwner = sentMessage;
+''')
+
+# --- Perbaikan: emoji di samping judul Likgram ---
+sub('ui/Stories/DialogStoriesCell.java','Long emojiStatusId = UserObject.getEmojiStatusDocumentId(user);',
+'Long emojiStatusId = '+L+'.ENABLED && user != null && !user.premium ? null : UserObject.getEmojiStatusDocumentId(user);')
+
+# --- Pesan yang dihapus tetap ada, diberi tanda tempat sampah ---
+shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'LocalDeleted.java'), B+'messenger/LocalDeleted.java')
+M='messenger/MessagesController.java'
+sub(M,'} else if (baseUpdate instanceof TL_update.TL_updateDeleteMessages) {',
+'} else if (baseUpdate instanceof TL_update.TL_updateDeleteMessages\n                    && !LocalDeleted.keep(currentAccount, 0, ((TL_update.TL_updateDeleteMessages) baseUpdate).messages)) {')
+sub(M,'} else if (baseUpdate instanceof TL_update.TL_updateDeleteChannelMessages) {',
+'} else if (baseUpdate instanceof TL_update.TL_updateDeleteChannelMessages\n                    && !LocalDeleted.keep(currentAccount, -((TL_update.TL_updateDeleteChannelMessages) baseUpdate).channel_id, ((TL_update.TL_updateDeleteChannelMessages) baseUpdate).messages)) {')
+sub('ui/Cells/ChatMessageCell.java','        timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));',
+'''        if (currentTimeString != null && org.telegram.messenger.LocalDeleted.isDeleted(currentAccount, messageObject.messageOwner)) {
+            currentTimeString.insert(0, "\\uD83D\\uDDD1 ");
+        }
+        timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));''')
