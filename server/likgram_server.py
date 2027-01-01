@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Server dekorasi Likgram: status dan warna yang terlihat sesama pengguna Likgram.
+
+Hanya pustaka bawaan Python. Token bot dibaca dari env BOT_TOKEN.
+"""
+import hashlib, json, os, secrets, sqlite3, threading, time, urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+DB_PATH = os.environ.get("DB_PATH", "likgram.db")
+FIELDS = ("status", "name_color", "name_emoji", "profile_color", "profile_emoji")
+LOGIN_TTL = 600
+MAX_PENDING = 500
+lock = threading.Lock()
+db = sqlite3.connect(DB_PATH, check_same_thread=False)
+db.executescript("""
+CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY, user_id INTEGER UNIQUE);
+CREATE TABLE IF NOT EXISTS deco(user_id INTEGER PRIMARY KEY, status INTEGER, name_color INTEGER,
+  name_emoji INTEGER, profile_color INTEGER, profile_emoji INTEGER);
+""")
+pending = {}  # code -> {"secret", "user_id", "expires"}
+
+
+def digest(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def prune():
+    now = time.time()
+    for code in [c for c, p in pending.items() if p["expires"] < now]:
+        del pending[code]
+
+
+def start_login():
+    with lock:
+        prune()
+        if len(pending) >= MAX_PENDING:
+            return None
+        code, secret = secrets.token_urlsafe(12), secrets.token_urlsafe(24)
+        pending[code] = {"secret": secret, "user_id": None, "expires": time.time() + LOGIN_TTL}
+    return {"code": code, "secret": secret}
+
+
+def confirm_login(code, user_id):
+    """Dipanggil bot. user_id datang dari Telegram, jadi tidak bisa dipalsukan pengguna."""
+    with lock:
+        prune()
+        item = pending.get(code)
+        if not item or item["user_id"] is not None:
+            return False
+        item["user_id"] = user_id
+    return True
+
+
+def finish_login(secret):
+    with lock:
+        prune()
+        for code, item in pending.items():
+            if secrets.compare_digest(item["secret"], secret):
+                if item["user_id"] is None:
+                    return {"pending": True}
+                token = secrets.token_urlsafe(32)
+                db.execute("INSERT OR REPLACE INTO tokens VALUES(?,?)", (digest(token), item["user_id"]))
+                db.commit()
+                user_id = item["user_id"]
+                del pending[code]
+                return {"token": token, "user_id": user_id}
+    return None
+
+
+def user_of(token):
+    with lock:
+        row = db.execute("SELECT user_id FROM tokens WHERE hash=?", (digest(token),)).fetchone()
+    return row[0] if row else None
+
+
+def save(user_id, data):
+    values = []
+    for name in FIELDS:
+        v = data.get(name)
+        if v is not None and (type(v) is not int or not -2**63 <= v < 2**63):
+            raise ValueError(name)
+        values.append(v)
+    with lock:
+        db.execute("INSERT OR REPLACE INTO deco VALUES(?,?,?,?,?,?)", (user_id, *values))
+        db.commit()
+
+
+def load(ids):
+    if not ids:
+        return {}
+    marks = ",".join("?" * len(ids))
+    with lock:
+        rows = db.execute("SELECT * FROM deco WHERE user_id IN (%s)" % marks, ids).fetchall()
+    # Angka 64-bit dikirim apa adanya; klien Java membacanya sebagai long.
+    return {str(r[0]): dict(zip(FIELDS, r[1:])) for r in rows}
+
+
+class Handler(BaseHTTPRequestHandler):
+    timeout = 20
+
+    def log_message(self, *args):
+        pass
+
+    def reply(self, code, body):
+        data = json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def user(self):
+        header = self.headers.get("Authorization", "")
+        return user_of(header[7:]) if header.startswith("Bearer ") else None
+
+    def body(self):
+        size = int(self.headers.get("Content-Length") or 0)
+        if not 0 <= size <= 2048:
+            raise ValueError("size")
+        data = json.loads(self.rfile.read(size) or b"{}")
+        if not isinstance(data, dict):
+            raise ValueError("body")
+        return data
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        if url.path == "/health":
+            return self.reply(200, {"ok": True})
+        if url.path != "/users":
+            return self.reply(404, {})
+        if self.user() is None:
+            return self.reply(401, {})
+        try:
+            ids = [int(x) for x in parse_qs(url.query).get("ids", [""])[0].split(",") if x][:100]
+            if any(not 0 < i < 2**63 for i in ids):
+                raise ValueError("id")
+        except ValueError:
+            return self.reply(400, {})
+        self.reply(200, load(ids))
+
+    def do_POST(self):
+        try:
+            if self.path == "/auth/start":
+                result = start_login()
+                return self.reply(200, result) if result else self.reply(429, {})
+            if self.path == "/auth/poll":
+                result = finish_login(str(self.body().get("secret", "")))
+                return self.reply(200, result) if result else self.reply(404, {})
+        except ValueError:
+            return self.reply(400, {})
+        self.reply(404, {})
+
+    def do_PUT(self):
+        if self.path != "/me":
+            return self.reply(404, {})
+        user_id = self.user()
+        if user_id is None:
+            return self.reply(401, {})
+        try:
+            save(user_id, self.body())
+        except ValueError:
+            return self.reply(400, {})
+        self.reply(200, {"ok": True})
+
+
+def bot_call(token, method, **params):
+    request = urllib.request.Request("https://api.telegram.org/bot%s/%s" % (token, method),
+                                     json.dumps(params).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return json.load(response)["result"]
+
+
+def bot_loop(token):
+    offset = 0
+    while True:
+        try:
+            for update in bot_call(token, "getUpdates", offset=offset, timeout=50):
+                offset = update["update_id"] + 1
+                msg = update.get("message") or {}
+                parts = (msg.get("text") or "").split()
+                if msg.get("chat", {}).get("type") != "private" or len(parts) != 2 or parts[0] != "/start":
+                    continue
+                ok = confirm_login(parts[1], msg["from"]["id"])
+                bot_call(token, "sendMessage", chat_id=msg["chat"]["id"],
+                         text="Akun terhubung. Balik ke Likgram." if ok else "Kode tidak berlaku, coba lagi dari Likgram.")
+        except Exception as e:  # jaringan putus: tunggu lalu ulangi, tanpa mencetak token
+            print("bot error:", type(e).__name__, flush=True)
+            time.sleep(5)
+
+
+if __name__ == "__main__":
+    bot_token = os.environ["BOT_TOKEN"]
+    threading.Thread(target=bot_loop, args=(bot_token,), daemon=True).start()
+    ThreadingHTTPServer(("127.0.0.1", int(os.environ.get("PORT", "8790"))), Handler).serve_forever()
