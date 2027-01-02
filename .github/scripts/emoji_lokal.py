@@ -479,8 +479,3 @@ sub('ui/ProfileActivity.java',anchor,
     '                org.telegram.messenger.LikgramCollectibles.drawBackground(canvas, userId, getMeasuredWidth(), y1, avatarContainer,\n'
     '                        nameTextView[1] == null ? Color.WHITE : nameTextView[1].getTextColor(),\n'
     '                        playProfileAnimation == 0 ? 1f : avatarAnimationProgress);\n'+anchor)
-
-# --- Emoji premium dari bot tanpa Premium (tautan tersembunyi) ---
-shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'LikgramLinks.java'), B+'messenger/LikgramLinks.java')
-sub('messenger/LocalPremiumEmoji.java','public static void apply(int account, TLRPC.Message message) {\n',
-    'public static void apply(int account, TLRPC.Message message) {\n        LikgramLinks.apply(message);\n')
