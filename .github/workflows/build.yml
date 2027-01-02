@@ -29,6 +29,9 @@ jobs:
       - name: Likgram Collectibles
         run: |
           cp mine/.github/scripts/LikgramCollectibles.java TMessagesProj/src/main/java/org/telegram/messenger/LikgramCollectibles.java
+          D=TMessagesProj/src/main/res-cherrygram/drawable-nodpi
+          mkdir -p $D
+          cp mine/.github/gifts/likgram_gift_*.webp $D/
 
       - uses: actions/setup-java@v4
         with:

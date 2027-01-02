@@ -169,10 +169,11 @@ public class LikgramDecor {
 
         @Override
         protected void onDraw(Canvas canvas) {
-            postInvalidateDelayed(1000);
+            // Animasi hanya berjalan cepat selama ada gift yang dipajang.
+            postInvalidateDelayed(lastGift != 0 ? 50 : 1000);
             long userId = profile.likgramUserId();
             int giftKey = LikgramCollectibles.shownKey(userId);
-            if (giftKey != lastGift) {
+            if (giftKey != 0 || lastGift != 0) {
                 lastGift = giftKey;
                 profile.likgramRefreshHeader();
             }

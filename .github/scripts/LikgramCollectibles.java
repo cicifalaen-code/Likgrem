@@ -2,15 +2,18 @@ package org.telegram.messenger;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.RadialGradient;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.os.SystemClock;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -29,25 +32,32 @@ public final class LikgramCollectibles {
 
     // Urutan harus sama dengan SUPPLY di server/likgram_server.py.
     private static final String[] NAMES = {
-        "AURORA", "NOVA", "PRISM", "ONYX", "SOLAR", "NEBULA", "ORBIT", "ECLIPSE"
+        "MAHKOTA", "ASTRO BEAR", "ROKET", "HATI API", "NAGA", "PLANET", "KUE", "MAWAR"
     };
     private static final String[] RARITY = {
         "LEGENDARY", "EPIC", "EPIC", "RARE", "RARE", "RARE", "COMMON", "COMMON"
     };
     private static final int[] A = {
-        0xFF6D45FF, 0xFF176B9C, 0xFFB13C91, 0xFF202536,
-        0xFFB56B22, 0xFF493A88, 0xFF176C68, 0xFF343B51
+        0xFF5B3BD6, 0xFF1F4E8C, 0xFF8A4B1F, 0xFFA32626,
+        0xFF1F6B45, 0xFF1D3C78, 0xFFA8486E, 0xFF7A1F35
     };
     private static final int[] B = {
-        0xFFFFC86B, 0xFF66E5FF, 0xFFFF9BCB, 0xFF8797B8,
-        0xFFFFE69A, 0xFFC2A2FF, 0xFF7EE8B8, 0xFFB4C5E8
+        0xFFFFC86B, 0xFF8FD3FF, 0xFFFFD27A, 0xFFFF9A5C,
+        0xFF9BF08A, 0xFFFFE08A, 0xFFFFC4DA, 0xFFFF8FA3
     };
-    // Bentuk lambang tiap gift: jumlah ujung dan dalamnya lekukan.
-    private static final int[] POINTS = {4, 5, 6, 3, 8, 6, 12, 4};
-    private static final float[] INNER = {1f, .45f, 1f, 1f, .55f, .55f, 1f, .35f};
+    // Lembar animasi: 36 frame @192px, 6 kolom, 12 fps (lihat .github/gifts).
+    private static final int[] SHEETS = {
+        R.drawable.likgram_gift_0, R.drawable.likgram_gift_1, R.drawable.likgram_gift_2, R.drawable.likgram_gift_3,
+        R.drawable.likgram_gift_4, R.drawable.likgram_gift_5, R.drawable.likgram_gift_6, R.drawable.likgram_gift_7
+    };
+    private static final int FRAMES = 36, COLUMNS = 6, FRAME_MS = 83;
+    private static final android.util.LruCache<Integer, Bitmap> sheets = new android.util.LruCache<>(6);
+    private static final java.util.HashSet<Integer> loading = new java.util.HashSet<>();
 
     private static final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final Path path = new Path();
+    private static final Paint image = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private static final Rect source = new Rect();
+    private static final RectF target = new RectF();
     private static RadialGradient gradient;
     private static String gradientKey;
 
@@ -61,7 +71,7 @@ public final class LikgramCollectibles {
         if (gift == null) {
             editor.remove("gift_" + userId);
         } else {
-            editor.putString("gift_" + userId, gift.optInt("kind", -1) + ":" + gift.optInt("serial", 0));
+            editor.putString("gift_" + userId, gift.optInt("kind", -1) + ":" + gift.optInt("serial", 0) + ":" + gift.optInt("bg", 1));
         }
         editor.apply();
     }
@@ -78,25 +88,34 @@ public final class LikgramCollectibles {
         JSONArray mine = data.optJSONArray("mine");
         if (mine == null) return;
         JSONObject shown = null;
+        int bgChoice = data.optInt("bg", 1);
         for (int i = 0; i < mine.length(); i++) {
             JSONObject gift = mine.optJSONObject(i);
-            if (gift.optLong("id") == data.optLong("shown")) shown = gift;
+            if (gift.optLong("id") == data.optLong("shown")) {
+                shown = gift;
+                try {
+                    shown.put("bg", bgChoice);
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+            }
         }
         remember(selfId, shown);
     }
 
-    /** {kind, serial} or null. */
+    /** {kind, serial, background} or null. */
     private static int[] shown(long userId) {
         String value = prefs().getString("gift_" + userId, null);
         if (value == null) return null;
         String[] parts = value.split(":");
         int kind = Integer.parseInt(parts[0]);
-        return kind < 0 || kind >= NAMES.length ? null : new int[]{kind, Integer.parseInt(parts[1])};
+        if (kind < 0 || kind >= NAMES.length) return null;
+        return new int[]{kind, Integer.parseInt(parts[1]), parts.length > 2 ? Integer.parseInt(parts[2]) : 1};
     }
 
     public static int shownKey(long userId) {
         int[] gift = shown(userId);
-        return gift == null ? 0 : gift[0] * 1000000 + gift[1] + 1;
+        return gift == null ? 0 : (gift[0] * 1000000 + gift[1] + 1) * 2 + gift[2];
     }
 
     public static String label(long userId) {
@@ -104,76 +123,98 @@ public final class LikgramCollectibles {
         return gift == null ? null : NAMES[gift[0]] + " #" + gift[1];
     }
 
-    private static void symbol(Canvas canvas, Paint paint, int kind, float cx, float cy, float r) {
-        path.reset();
-        int steps = POINTS[kind] * 2;
-        for (int i = 0; i < steps; i++) {
-            double angle = Math.PI * i / POINTS[kind] - Math.PI / 2;
-            float d = i % 2 == 0 ? r : INNER[kind] == 1f ? r * (float) Math.cos(Math.PI / POINTS[kind]) : r * INNER[kind];
-            float x = cx + (float) Math.cos(angle) * d, y = cy + (float) Math.sin(angle) * d;
-            if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+    /** Decoded off the UI thread; null until ready. */
+    private static Bitmap sheet(int kind) {
+        Bitmap bitmap = sheets.get(kind);
+        if (bitmap == null && loading.add(kind)) {
+            Utilities.globalQueue.postRunnable(() -> {
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                options.inScaled = false;
+                Bitmap decoded = BitmapFactory.decodeResource(ApplicationLoader.applicationContext.getResources(), SHEETS[kind], options);
+                AndroidUtilities.runOnUIThread(() -> {
+                    loading.remove(kind);
+                    if (decoded != null) sheets.put(kind, decoded);
+                });
+            });
         }
-        path.close();
-        canvas.drawPath(path, paint);
+        return bitmap;
     }
 
-    /** Patterned profile background behind the photo. */
+    /** Draws one animation frame (frame < 0 means the current one). */
+    private static void gift(Canvas canvas, int kind, int frame, float cx, float cy, float size, int alpha) {
+        Bitmap bitmap = sheet(kind);
+        if (bitmap == null) return;
+        if (frame < 0) frame = (int) (SystemClock.uptimeMillis() / FRAME_MS % FRAMES);
+        int side = bitmap.getWidth() / COLUMNS;
+        int x = frame % COLUMNS * side, y = frame / COLUMNS * side;
+        source.set(x, y, x + side, y + side);
+        target.set(cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2);
+        image.setAlpha(alpha);
+        canvas.drawBitmap(bitmap, source, target, image);
+    }
+
+    /** Patterned background (optional) and the large animated gift beside the photo. */
     public static void drawBackground(Canvas canvas, long userId, int width, int height, View avatar, int nameColor, float alpha) {
-        int[] gift = shown(userId);
-        if (gift == null || avatar == null || alpha <= 0 || width == 0 || height <= 0) return;
-        int id = gift[0];
-        float cx = avatar.getX() + avatar.getWidth() * avatar.getScaleX() / 2f;
+        int[] shown = shown(userId);
+        if (shown == null || avatar == null || width == 0 || height <= 0) return;
+        // Memudar saat header ditutup atau foto diperbesar.
+        float fade = Math.min(1f, alpha) * Math.max(0f, Math.min(1f, (height - AndroidUtilities.dp(150)) / (float) AndroidUtilities.dp(70)));
+        float avatarWidth = avatar.getWidth() * avatar.getScaleX();
+        if (fade <= 0 || avatarWidth > AndroidUtilities.dp(170)) return;
+        int id = shown[0];
+        float cx = avatar.getX() + avatarWidth / 2f;
         float cy = avatar.getY() + avatar.getHeight() * avatar.getScaleY() / 2f;
-        // Warna mengikuti warna nama supaya nama tetap terbaca di tema terang dan gelap.
-        boolean lightText = AndroidUtilities.computePerceivedBrightness(nameColor) > .6f;
-        int inner = lightText ? A[id] : ColorUtils.blendARGB(B[id], Color.WHITE, .4f);
-        int outer = lightText ? ColorUtils.blendARGB(A[id], Color.BLACK, .55f) : ColorUtils.blendARGB(A[id], Color.WHITE, .8f);
-        String key = id + ":" + lightText + ":" + width;
-        if (!key.equals(gradientKey)) {
-            gradientKey = key;
-            gradient = new RadialGradient(0, 0, width * .75f, inner, outer, Shader.TileMode.CLAMP);
-        }
-        int a = (int) (255 * Math.min(1f, alpha));
         canvas.save();
         canvas.clipRect(0, 0, width, height);
-        canvas.translate(cx, cy);
-        bg.setStyle(Paint.Style.FILL);
-        bg.setShader(gradient);
-        bg.setAlpha(a);
-        canvas.drawRect(-cx, -cy, width - cx, height - cy, bg);
-        bg.setShader(null);
-        bg.setColor(lightText ? B[id] : A[id]);
-        int[] counts = {6, 10, 14};
-        float[] radius = {72, 118, 168};
-        int[] strength = {110, 75, 45};
-        for (int ring = 0; ring < counts.length; ring++) {
-            bg.setAlpha((int) (strength[ring] * Math.min(1f, alpha)));
-            for (int i = 0; i < counts[ring]; i++) {
-                double angle = 2 * Math.PI * i / counts[ring] + ring * .35;
-                symbol(canvas, bg, id, (float) Math.cos(angle) * AndroidUtilities.dp(radius[ring]),
-                        (float) Math.sin(angle) * AndroidUtilities.dp(radius[ring]) * .72f, AndroidUtilities.dp(9 - ring));
+        if (shown[2] == 1) {
+            // Warna mengikuti warna nama supaya nama tetap terbaca di tema terang dan gelap.
+            boolean lightText = AndroidUtilities.computePerceivedBrightness(nameColor) > .6f;
+            int inner = lightText ? A[id] : ColorUtils.blendARGB(B[id], Color.WHITE, .4f);
+            int outer = lightText ? ColorUtils.blendARGB(A[id], Color.BLACK, .55f) : ColorUtils.blendARGB(A[id], Color.WHITE, .8f);
+            String key = id + ":" + lightText + ":" + width;
+            if (!key.equals(gradientKey)) {
+                gradientKey = key;
+                gradient = new RadialGradient(0, 0, width * .75f, inner, outer, Shader.TileMode.CLAMP);
+            }
+            canvas.save();
+            canvas.translate(cx, cy);
+            bg.setShader(gradient);
+            bg.setAlpha((int) (255 * fade));
+            canvas.drawRect(-cx, -cy, width - cx, height - cy, bg);
+            bg.setShader(null);
+            canvas.restore();
+            int[] counts = {6, 10, 14};
+            float[] radius = {76, 124, 172};
+            int[] strength = {90, 60, 38};
+            double turn = SystemClock.uptimeMillis() % 60000 / 60000.0 * 2 * Math.PI;
+            for (int ring = 0; ring < counts.length; ring++) {
+                for (int i = 0; i < counts[ring]; i++) {
+                    double angle = 2 * Math.PI * i / counts[ring] + ring * .35 + (ring % 2 == 0 ? turn : -turn);
+                    gift(canvas, id, 0, cx + (float) Math.cos(angle) * AndroidUtilities.dp(radius[ring]),
+                            cy + (float) Math.sin(angle) * AndroidUtilities.dp(radius[ring]) * .72f,
+                            AndroidUtilities.dp(24 - ring * 3), (int) (strength[ring] * fade));
+                }
             }
         }
+        float bob = (float) Math.sin(SystemClock.uptimeMillis() / 500.0) * AndroidUtilities.dp(3);
+        gift(canvas, id, -1, cx + AndroidUtilities.dp(108), cy + bob, AndroidUtilities.dp(84), (int) (255 * fade));
         canvas.restore();
     }
 
-    /** Ring and badge of the shown gift over the profile photo. */
+    /** Turning ring over the profile photo. */
     public static void draw(Canvas canvas, Paint paint, long userId, float cx, float cy, float radius) {
-        int[] gift = shown(userId);
-        if (gift == null) return;
-        int id = gift[0];
+        int[] shown = shown(userId);
+        if (shown == null) return;
+        int id = shown[0];
+        double angle = SystemClock.uptimeMillis() % 4000 / 4000.0 * 2 * Math.PI;
+        float dx = (float) Math.cos(angle) * radius, dy = (float) Math.sin(angle) * radius;
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Math.max(3f, radius * 0.075f));
-        paint.setShader(new LinearGradient(cx - radius, cy - radius, cx + radius, cy + radius,
+        paint.setShader(new LinearGradient(cx - dx, cy - dy, cx + dx, cy + dy,
                 new int[]{A[id], B[id], A[id]}, null, Shader.TileMode.CLAMP));
         canvas.drawCircle(cx, cy, radius, paint);
         paint.setShader(null);
         paint.setStyle(Paint.Style.FILL);
-        float x = cx + radius * .68f, y = cy + radius * .68f;
-        paint.setColor(A[id]);
-        canvas.drawCircle(x, y, radius * .27f, paint);
-        paint.setColor(B[id]);
-        symbol(canvas, paint, id, x, y, radius * .18f);
     }
 
     /** targetId 0 shows the own collection, otherwise picks a gift to send to that user. */
@@ -241,8 +282,11 @@ public final class LikgramCollectibles {
                 AlertDialog.Builder builder = new AlertDialog.Builder(context);
                 builder.setTitle(NAMES[kind] + " #" + serial);
                 if (targetId == 0) {
-                    builder.setItems(new CharSequence[]{on ? "Lepas dari profil" : "Pajang di profil"}, (d, w) ->
-                            action(context, selfId, 0, "/gifts/show", json("id", on ? 0 : id, null, 0), on ? "Gift dilepas" : "Gift dipajang"));
+                    CharSequence[] choices = on ? new CharSequence[]{"Pakai latar gift", "Tanpa latar gift", "Lepas dari profil"}
+                            : new CharSequence[]{"Pakai latar gift", "Tanpa latar gift"};
+                    builder.setItems(choices, (d, w) ->
+                            action(context, selfId, 0, "/gifts/show", json("id", w == 2 ? 0 : id, "bg", w == 0 ? 1 : 0),
+                                    w == 2 ? "Gift dilepas" : "Gift dipajang"));
                 } else {
                     builder.setMessage("Kirim gift ini? Setelah dikirim, gift jadi milik penerima.");
                     builder.setPositiveButton("Kirim", (d, w) ->
@@ -308,7 +352,8 @@ public final class LikgramCollectibles {
                 p.setStyle(Paint.Style.FILL);
             }
             p.setColor(B[kind]);
-            symbol(c, p, kind, AndroidUtilities.dp(48), h / 2f, AndroidUtilities.dp(26));
+            gift(c, kind, -1, AndroidUtilities.dp(46), h / 2f, AndroidUtilities.dp(76), 255);
+            postInvalidateDelayed(FRAME_MS);
 
             float x = AndroidUtilities.dp(92);
             p.setColor(Color.WHITE);

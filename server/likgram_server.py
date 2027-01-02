@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS gifts(id INTEGER PRIMARY KEY AUTOINCREMENT, kind INTE
 CREATE TABLE IF NOT EXISTS shown(user_id INTEGER PRIMARY KEY, gift_id INTEGER);
 CREATE TABLE IF NOT EXISTS claims(user_id INTEGER PRIMARY KEY, at INTEGER);
 """)
+if "bg" not in [r[1] for r in db.execute("PRAGMA table_info(shown)")]:
+    db.execute("ALTER TABLE shown ADD COLUMN bg INTEGER NOT NULL DEFAULT 1")
+    db.commit()
 if "frame" not in [r[1] for r in db.execute("PRAGMA table_info(deco)")]:
     db.execute("ALTER TABLE deco ADD COLUMN frame INTEGER")
     db.commit()
@@ -113,9 +116,9 @@ def load(ids):
         for (i,) in db.execute("SELECT user_id FROM tokens WHERE user_id IN (%s)" % marks, ids).fetchall():
             entry = result.setdefault(str(i), {})
             entry["member"] = True
-            gift = db.execute("SELECT g.kind, g.serial FROM shown s JOIN gifts g ON g.id=s.gift_id "
+            gift = db.execute("SELECT g.kind, g.serial, s.bg FROM shown s JOIN gifts g ON g.id=s.gift_id "
                               "AND g.owner=s.user_id WHERE s.user_id=?", (i,)).fetchone()
-            entry["gift"] = {"kind": gift[0], "serial": gift[1]} if gift else None
+            entry["gift"] = {"kind": gift[0], "serial": gift[1], "bg": gift[2]} if gift else None
     return result
 
 
@@ -134,11 +137,12 @@ def list_gifts(user_id):
     with lock:
         mine = db.execute("SELECT id, kind, serial FROM gifts WHERE owner=? ORDER BY kind, serial", (user_id,)).fetchall()
         minted = dict(db.execute("SELECT kind, COUNT(*) FROM gifts GROUP BY kind").fetchall())
-        shown = db.execute("SELECT gift_id FROM shown WHERE user_id=?", (user_id,)).fetchone()
+        shown = db.execute("SELECT gift_id, bg FROM shown WHERE user_id=?", (user_id,)).fetchone()
         claim = db.execute("SELECT at FROM claims WHERE user_id=?", (user_id,)).fetchone()
     return {"mine": [{"id": r[0], "kind": r[1], "serial": r[2]} for r in mine],
             "left": [total - minted.get(kind, 0) for kind, total in enumerate(SUPPLY)],
             "shown": shown[0] if shown else 0,
+            "bg": shown[1] if shown else 1,
             "wait": max(0, int(claim[0] + CLAIM_EVERY - time.time())) if claim else 0}
 
 
@@ -174,11 +178,12 @@ def send_gift(user_id, data):
 
 def show_gift(user_id, data):
     gift = number(data, "id")
+    bg = 0 if data.get("bg") == 0 else 1
     with lock:
         if gift == 0:
             db.execute("DELETE FROM shown WHERE user_id=?", (user_id,))
         elif db.execute("SELECT 1 FROM gifts WHERE id=? AND owner=?", (gift, user_id)).fetchone():
-            db.execute("INSERT OR REPLACE INTO shown VALUES(?,?)", (user_id, gift))
+            db.execute("INSERT OR REPLACE INTO shown(user_id, gift_id, bg) VALUES(?,?,?)", (user_id, gift, bg))
         else:
             raise Refused("Gift ini bukan milikmu")
         db.commit()
