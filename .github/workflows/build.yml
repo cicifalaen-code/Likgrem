@@ -25,6 +25,10 @@ jobs:
 
       - name: Emoji premium lokal
         run: python3 mine/.github/scripts/emoji_lokal.py
+      
+      - name: Likgram Collectibles
+        run: |
+          cp mine/.github/scripts/LikgramCollectibles.java TMessagesProj/src/main/java/org/telegram/messenger/LikgramCollectibles.java
 
       - uses: actions/setup-java@v4
         with:
