@@ -81,6 +81,22 @@ public class LikgramDecor {
                     ds.setUnderlineText(true);
                 }
             }, from, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.append("\n");
+            int collectiblesFrom = text.length();
+            text.append("Buka koleksi Likgram  ✦");
+            text.setSpan(new ClickableSpan() {
+                @Override
+                public void onClick(@NonNull View widget) {
+                    LikgramCollectibles.open(widget.getContext(), selfId);
+                }
+
+                @Override
+                public void updateDrawState(@NonNull TextPaint ds) {
+                    super.updateDrawState(ds);
+                    ds.setUnderlineText(true);
+                    ds.setColor(0xFF8CB8FF);
+                }
+            }, collectiblesFrom, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         cell.setFixedSize(0);
         cell.setText(text);
@@ -141,8 +157,10 @@ public class LikgramDecor {
             if (userId <= 0 || getWidth() == 0 || getWidth() > AndroidUtilities.dp(160)) return;
             boolean self = userId == UserConfig.getInstance(account).getClientUserId();
             int frame = prefs().getInt((self ? "frame_" : "rframe_") + userId, 0);
-            if (frame <= 0 || frame >= COLORS.length) return;
             float cx = getWidth() / 2f, cy = getHeight() / 2f;
+            float collectibleRadius = Math.min(cx, cy) - AndroidUtilities.dp(2);
+            LikgramCollectibles.draw(canvas, paint, userId, cx, cy, collectibleRadius);
+            if (frame <= 0 || frame >= COLORS.length) return;
             float width = getWidth() * 0.065f;
             float radius = Math.min(cx, cy) - width / 2f;
             paint.setStyle(Paint.Style.STROKE);
