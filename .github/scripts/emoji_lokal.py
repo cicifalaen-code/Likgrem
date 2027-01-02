@@ -471,4 +471,11 @@ p=B+P; s=io.open(p,encoding='utf-8',newline='').read()
 s,n=re.subn(r'(avatarContainer\.addView\(avatarProgressView, [^\n]*\);)',lambda m:m[1]+'\n        avatarContainer.addView(new org.telegram.messenger.LikgramDecor.FrameView(context, this, currentAccount), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));',s)
 assert n==1,n
 io.open(p,'w',encoding='utf-8',newline='').write(s)
-sub('ui/ProfileActivity.java','\n    public long getDialogId() {\n','\n    public long likgramUserId() {\n        return userId;\n    }\n\n    public long getDialogId() {\n')
+sub('ui/ProfileActivity.java','\n    public long getDialogId() {\n','\n    public long likgramUserId() {\n        return userId;\n    }\n\n    public void likgramRefreshHeader() {\n        if (topView != null) topView.invalidate();\n    }\n\n    public long getDialogId() {\n')
+
+# --- Latar profil gift ---
+anchor='                if (previousTransitionFragment != null) {\n                    ActionBar actionBar = previousTransitionFragment.getActionBar();'
+sub('ui/ProfileActivity.java',anchor,
+    '                org.telegram.messenger.LikgramCollectibles.drawBackground(canvas, userId, getMeasuredWidth(), y1, avatarContainer,\n'
+    '                        nameTextView[1] == null ? Color.WHITE : nameTextView[1].getTextColor(),\n'
+    '                        playProfileAnimation == 0 ? 1f : avatarAnimationProgress);\n'+anchor)

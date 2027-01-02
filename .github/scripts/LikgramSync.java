@@ -64,8 +64,8 @@ public class LikgramSync {
             }
             Reply reply = new Reply();
             reply.code = c.getResponseCode();
-            if (reply.code == 200) {
-                try (InputStream in = c.getInputStream()) {
+            if (reply.code == 200 || reply.code == 409) {
+                try (InputStream in = reply.code == 200 ? c.getInputStream() : c.getErrorStream()) {
                     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
                     byte[] buffer = new byte[2048];
                     int n;
@@ -86,6 +86,34 @@ public class LikgramSync {
             return;
         }
         queue.execute(() -> push(selfId));
+    }
+
+    public interface GiftCallback {
+        void run(JSONObject data);
+    }
+
+    /** Calls a gift endpoint and hands the reply to the UI thread. Asks to connect first if needed. */
+    public static void gifts(long selfId, String method, String path, JSONObject body, GiftCallback callback) {
+        if (token(selfId) == null) {
+            askConnect(selfId);
+            return;
+        }
+        queue.execute(() -> {
+            try {
+                Reply reply = call(method, path, token(selfId), body);
+                if (reply.code == 200 && reply.body != null) {
+                    AndroidUtilities.runOnUIThread(() -> callback.run(reply.body));
+                } else if (reply.code == 401) {
+                    prefs().edit().remove("token_" + selfId).apply();
+                    askConnect(selfId);
+                } else {
+                    toast(reply.code == 409 && reply.body != null ? reply.body.optString("error") : "Gagal, coba lagi");
+                }
+            } catch (Exception e) {
+                FileLog.e(e);
+                toast("Server Likgram tidak bisa dihubungi");
+            }
+        });
     }
 
     private static void push(long selfId) {
@@ -120,6 +148,16 @@ public class LikgramSync {
         long selfId = UserConfig.getInstance(account).getClientUserId();
         if (userId <= 0 || selfId == 0) return;
         if (userId == selfId) {
+            if (token(selfId) != null) {
+                queue.execute(() -> {
+                    try {
+                        Reply reply = call("GET", "/gifts", token(selfId), null);
+                        if (reply.body != null) LikgramCollectibles.rememberOwn(selfId, reply.body);
+                    } catch (Exception e) {
+                        FileLog.e(e);
+                    }
+                });
+            }
             if (token(selfId) == null && !prefs().getBoolean("asked_" + selfId, false)) {
                 askConnect(selfId);
             }
@@ -136,6 +174,10 @@ public class LikgramSync {
                 if (reply.body == null) return;
                 JSONObject d = reply.body.optJSONObject(String.valueOf(userId));
                 if (d == null) return;
+                if (d.optBoolean("member")) {
+                    LikgramCollectibles.rememberMember(userId);
+                    LikgramCollectibles.remember(userId, d.optJSONObject("gift"));
+                }
                 SharedPreferences.Editor editor = prefs().edit();
                 if (!d.isNull("status")) editor.putLong("rstatus_" + userId, d.getLong("status"));
                 if (!d.isNull("frame")) editor.putInt("rframe_" + userId, d.getInt("frame"));
@@ -360,7 +402,7 @@ public class LikgramSync {
             prefs().edit().putBoolean("asked_" + selfId, true).apply();
             AlertDialog.Builder builder = new AlertDialog.Builder(fragment.getParentActivity());
             builder.setTitle("Hubungkan ke server Likgram?");
-            builder.setMessage("Status, warna, dan emoji premium lu akan terlihat oleh pengguna Likgram lain. Server menyimpan ID Telegram, status, warna, daftar emoji per pesan, dan sidik jari (hash) pesannya, bukan isinya. Tekan Start di @" + BOT + " untuk membuktikan akun ini milik lu.");
+            builder.setMessage("Status, warna, dan emoji premium, dan gift lu akan terlihat oleh pengguna Likgram lain. Server menyimpan ID Telegram, status, warna, daftar emoji per pesan, koleksi gift, dan sidik jari (hash) pesannya, bukan isinya. Tekan Start di @" + BOT + " untuk membuktikan akun ini milik lu.");
             builder.setNegativeButton("Nanti", null);
             builder.setPositiveButton("Hubungkan", (dialog, which) -> connect(selfId));
             builder.show();
@@ -415,7 +457,7 @@ public class LikgramSync {
         }, 3, TimeUnit.SECONDS);
     }
 
-    private static void toast(String text) {
+    static void toast(String text) {
         AndroidUtilities.runOnUIThread(() -> android.widget.Toast.makeText(ApplicationLoader.applicationContext, text, android.widget.Toast.LENGTH_SHORT).show());
     }
 }

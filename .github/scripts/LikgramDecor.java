@@ -54,7 +54,9 @@ public class LikgramDecor {
     public static boolean bind(TextInfoPrivacyCell cell, long userId, int account) {
         long selfId = UserConfig.getInstance(account).getClientUserId();
         boolean self = userId == selfId;
-        if (userId <= 0 || !self && !isDeveloper(userId)) return false;
+        boolean canSend = !self && LikgramCollectibles.isMember(userId);
+        String gift = LikgramCollectibles.label(userId);
+        if (userId <= 0 || !self && !isDeveloper(userId) && !canSend) return false;
         SpannableStringBuilder text = new SpannableStringBuilder();
         if (isDeveloper(userId)) {
             BitmapDrawable logo = logo();
@@ -64,6 +66,21 @@ public class LikgramDecor {
                 text.append(" ");
             }
             text.append("Akun ini milik developer Likgram.");
+        }
+        if (gift != null) {
+            if (text.length() > 0) text.append("\n\n");
+            text.append("Gift dipajang: ").append(gift);
+        }
+        if (canSend) {
+            if (text.length() > 0) text.append("\n\n");
+            int sendFrom = text.length();
+            text.append("Kirim gift  ✦");
+            text.setSpan(new ClickableSpan() {
+                @Override
+                public void onClick(@NonNull View widget) {
+                    LikgramCollectibles.open(widget.getContext(), account, userId);
+                }
+            }, sendFrom, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         if (self) {
             if (text.length() > 0) text.append("\n\n");
@@ -83,11 +100,11 @@ public class LikgramDecor {
             }, from, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             text.append("\n");
             int collectiblesFrom = text.length();
-            text.append("Buka koleksi Likgram  ✦");
+            text.append("Buka gift Likgram  ✦");
             text.setSpan(new ClickableSpan() {
                 @Override
                 public void onClick(@NonNull View widget) {
-                    LikgramCollectibles.open(widget.getContext(), selfId);
+                    LikgramCollectibles.open(widget.getContext(), account, 0);
                 }
 
                 @Override
@@ -142,6 +159,7 @@ public class LikgramDecor {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final org.telegram.ui.ProfileActivity profile;
         private final int account;
+        private int lastGift;
 
         public FrameView(Context context, org.telegram.ui.ProfileActivity profile, int account) {
             super(context);
@@ -153,6 +171,11 @@ public class LikgramDecor {
         protected void onDraw(Canvas canvas) {
             postInvalidateDelayed(1000);
             long userId = profile.likgramUserId();
+            int giftKey = LikgramCollectibles.shownKey(userId);
+            if (giftKey != lastGift) {
+                lastGift = giftKey;
+                profile.likgramRefreshHeader();
+            }
             // Hidden while the photo is expanded to full width.
             if (userId <= 0 || getWidth() == 0 || getWidth() > AndroidUtilities.dp(160)) return;
             boolean self = userId == UserConfig.getInstance(account).getClientUserId();

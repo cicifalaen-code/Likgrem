@@ -15,12 +15,19 @@ MAX_EMOJI_PER_USER = 5000
 KEY = re.compile(r"[0-9a-f]{64}")
 VALUE = re.compile(r"(\d{1,5}:\d{1,3}:-?\d{1,19};){0,100}")
 lock = threading.Lock()
+# Stok tiap gift (urutan sama dengan NAMES di LikgramCollectibles.java).
+SUPPLY = (100, 500, 500, 2000, 2000, 2000, 10000, 10000)
+CLAIM_EVERY = 24 * 3600
 db = sqlite3.connect(DB_PATH, check_same_thread=False)
 db.executescript("""
 CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY, user_id INTEGER UNIQUE);
 CREATE TABLE IF NOT EXISTS deco(user_id INTEGER PRIMARY KEY, status INTEGER, name_color INTEGER,
   name_emoji INTEGER, profile_color INTEGER, profile_emoji INTEGER);
 CREATE TABLE IF NOT EXISTS emoji(user_id INTEGER, key TEXT, value TEXT, PRIMARY KEY(user_id, key));
+CREATE TABLE IF NOT EXISTS gifts(id INTEGER PRIMARY KEY AUTOINCREMENT, kind INTEGER, serial INTEGER,
+  owner INTEGER, UNIQUE(kind, serial));
+CREATE TABLE IF NOT EXISTS shown(user_id INTEGER PRIMARY KEY, gift_id INTEGER);
+CREATE TABLE IF NOT EXISTS claims(user_id INTEGER PRIMARY KEY, at INTEGER);
 """)
 if "frame" not in [r[1] for r in db.execute("PRAGMA table_info(deco)")]:
     db.execute("ALTER TABLE deco ADD COLUMN frame INTEGER")
@@ -101,7 +108,83 @@ def load(ids):
     with lock:
         rows = db.execute("SELECT * FROM deco WHERE user_id IN (%s)" % marks, ids).fetchall()
     # Angka 64-bit dikirim apa adanya; klien Java membacanya sebagai long.
-    return {str(r[0]): dict(zip(FIELDS, r[1:])) for r in rows}
+    result = {str(r[0]): dict(zip(FIELDS, r[1:])) for r in rows}
+    with lock:
+        for (i,) in db.execute("SELECT user_id FROM tokens WHERE user_id IN (%s)" % marks, ids).fetchall():
+            entry = result.setdefault(str(i), {})
+            entry["member"] = True
+            gift = db.execute("SELECT g.kind, g.serial FROM shown s JOIN gifts g ON g.id=s.gift_id "
+                              "AND g.owner=s.user_id WHERE s.user_id=?", (i,)).fetchone()
+            entry["gift"] = {"kind": gift[0], "serial": gift[1]} if gift else None
+    return result
+
+
+class Refused(Exception):
+    pass
+
+
+def number(data, name):
+    value = data.get(name)
+    if type(value) is not int or not 0 <= value < 2**63:
+        raise ValueError(name)
+    return value
+
+
+def list_gifts(user_id):
+    with lock:
+        mine = db.execute("SELECT id, kind, serial FROM gifts WHERE owner=? ORDER BY kind, serial", (user_id,)).fetchall()
+        minted = dict(db.execute("SELECT kind, COUNT(*) FROM gifts GROUP BY kind").fetchall())
+        shown = db.execute("SELECT gift_id FROM shown WHERE user_id=?", (user_id,)).fetchone()
+        claim = db.execute("SELECT at FROM claims WHERE user_id=?", (user_id,)).fetchone()
+    return {"mine": [{"id": r[0], "kind": r[1], "serial": r[2]} for r in mine],
+            "left": [total - minted.get(kind, 0) for kind, total in enumerate(SUPPLY)],
+            "shown": shown[0] if shown else 0,
+            "wait": max(0, int(claim[0] + CLAIM_EVERY - time.time())) if claim else 0}
+
+
+def claim_gift(user_id, data):
+    kind = number(data, "kind")
+    if kind >= len(SUPPLY):
+        raise ValueError("kind")
+    with lock:
+        now = int(time.time())
+        row = db.execute("SELECT at FROM claims WHERE user_id=?", (user_id,)).fetchone()
+        if row and now - row[0] < CLAIM_EVERY:
+            raise Refused("Baru bisa ambil lagi besok")
+        # Gift tidak pernah dihapus, jadi jumlah yang ada = nomor seri terakhir.
+        serial = db.execute("SELECT COUNT(*) FROM gifts WHERE kind=?", (kind,)).fetchone()[0] + 1
+        if serial > SUPPLY[kind]:
+            raise Refused("Stok sudah habis")
+        db.execute("INSERT INTO gifts(kind, serial, owner) VALUES(?,?,?)", (kind, serial, user_id))
+        db.execute("INSERT OR REPLACE INTO claims VALUES(?,?)", (user_id, now))
+        db.commit()
+
+
+def send_gift(user_id, data):
+    gift, to = number(data, "id"), number(data, "to")
+    with lock:
+        if to == user_id or not db.execute("SELECT 1 FROM tokens WHERE user_id=?", (to,)).fetchone():
+            raise Refused("Penerima belum terhubung ke Likgram")
+        # Syarat owner di UPDATE mencegah gift orang lain atau kiriman ganda.
+        if db.execute("UPDATE gifts SET owner=? WHERE id=? AND owner=?", (to, gift, user_id)).rowcount != 1:
+            raise Refused("Gift ini bukan milikmu")
+        db.execute("DELETE FROM shown WHERE gift_id=?", (gift,))
+        db.commit()
+
+
+def show_gift(user_id, data):
+    gift = number(data, "id")
+    with lock:
+        if gift == 0:
+            db.execute("DELETE FROM shown WHERE user_id=?", (user_id,))
+        elif db.execute("SELECT 1 FROM gifts WHERE id=? AND owner=?", (gift, user_id)).fetchone():
+            db.execute("INSERT OR REPLACE INTO shown VALUES(?,?)", (user_id, gift))
+        else:
+            raise Refused("Gift ini bukan milikmu")
+        db.commit()
+
+
+GIFT_ACTIONS = {"/gifts/claim": claim_gift, "/gifts/send": send_gift, "/gifts/show": show_gift}
 
 
 def is_admin(chat_id, user_id):
@@ -183,10 +266,12 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path == "/health":
             return self.reply(200, {"ok": True})
-        if url.path not in ("/users", "/emoji", "/members"):
+        if url.path not in ("/users", "/emoji", "/members", "/gifts"):
             return self.reply(404, {})
         if self.user() is None:
             return self.reply(401, {})
+        if url.path == "/gifts":
+            return self.reply(200, list_gifts(self.user()))
         if url.path == "/members":
             return self.reply(200, {"ids": members()})
         if url.path == "/emoji":
@@ -204,6 +289,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         try:
+            if self.path in GIFT_ACTIONS:
+                user_id = self.user()
+                if user_id is None:
+                    return self.reply(401, {})
+                try:
+                    GIFT_ACTIONS[self.path](user_id, self.body())
+                except Refused as e:
+                    return self.reply(409, {"error": str(e)})
+                return self.reply(200, list_gifts(user_id))
             if self.path == "/auth/start":
                 result = start_login()
                 return self.reply(200, result) if result else self.reply(429, {})
